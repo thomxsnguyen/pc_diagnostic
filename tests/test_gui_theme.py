@@ -27,6 +27,8 @@ class TestThemeManager(unittest.TestCase):
         qss = self.manager.set_theme(ThemeMode.CLEAN_LIGHT)
         self.assertEqual(self.manager.mode, ThemeMode.CLEAN_LIGHT)
         self.assertEqual(self.manager.tokens, CLEAN_LIGHT)
+        self.assertEqual(CLEAN_LIGHT.text_secondary, "#334155")
+        self.assertEqual(CLEAN_LIGHT.text_muted, "#64748B")
         self.assertIn("#FFFFFF", qss)
         self.assertIn("Clean Light", qss)
 

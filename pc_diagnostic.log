@@ -334,3 +334,9 @@
 2026-08-21 13:45:58,972 [INFO] pc_diagnostic.collector: Stopping collector thread...
 2026-08-21 13:45:58,975 [INFO] pc_diagnostic.collector: Collector thread stopped.
 2026-08-21 13:45:58,975 [INFO] pc_diagnostic: PC Diagnostic stopped.
+2026-08-21 15:02:37,235 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-21 15:02:37,240 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-21 15:02:37,241 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-21 15:04:56,035 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-21 15:04:56,040 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-21 15:04:56,041 [INFO] pc_diagnostic.collector: Collector thread started.

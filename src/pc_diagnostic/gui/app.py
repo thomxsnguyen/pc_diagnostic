@@ -123,14 +123,10 @@ class MainWindow(QMainWindow):
         header_layout.setContentsMargins(16, 8, 16, 8)
         header_layout.setSpacing(10)
 
-        # Title & Version Badge
+        # Application title
         title_label = QLabel("PC DIAGNOSTIC")
         title_label.setObjectName("app_title")
         header_layout.addWidget(title_label)
-
-        version_badge = QLabel("v0.2.0")
-        version_badge.setObjectName("app_version_badge")
-        header_layout.addWidget(version_badge)
 
         header_layout.addStretch()
 
@@ -154,8 +150,8 @@ class MainWindow(QMainWindow):
         # Theme Switcher Selector
         self.theme_combo = ProfessionalComboBox()
         self.theme_combo.setObjectName("theme_combo")
-        self.theme_combo.addItem("OLED Stealth", ThemeMode.OLED_STEALTH)
-        self.theme_combo.addItem("Clean Light", ThemeMode.CLEAN_LIGHT)
+        self.theme_combo.addItem("Dark", ThemeMode.OLED_STEALTH)
+        self.theme_combo.addItem("Light", ThemeMode.CLEAN_LIGHT)
         self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
         status_layout.addWidget(self.theme_combo)
 

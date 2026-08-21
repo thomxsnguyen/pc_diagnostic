@@ -72,8 +72,8 @@ CLEAN_LIGHT = ThemeTokens(
     border_card="#CBD5E1",
     border_accent="#0284C7",
     text_primary="#0F172A",
-    text_secondary="#475569",
-    text_muted="#94A3B8",
+    text_secondary="#334155",
+    text_muted="#64748B",
     accent_primary="#0284C7",
     accent_secondary="#6366F1",
     accent_glow="rgba(2, 132, 199, 0.10)",
@@ -142,17 +142,6 @@ class ThemeManager:
             font-weight: 700;
             color: {t.text_primary};
             letter-spacing: 0.5px;
-        }}
-
-        #app_version_badge {{
-            background-color: {t.bg_card};
-            color: {t.accent_primary};
-            border: 1px solid {t.border_subtle};
-            border-radius: 4px;
-            padding: 2px 6px;
-            font-size: 11px;
-            font-weight: 600;
-            font-family: {t.font_family_mono};
         }}
 
         /* --- Sidebar Navigation --- */

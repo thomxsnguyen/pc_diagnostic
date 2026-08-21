@@ -19,7 +19,7 @@ class TestGuiApp(unittest.TestCase):
                 MainWindow(self.bridge, self.theme_manager)
             return
 
-        from PySide6.QtWidgets import QApplication
+        from PySide6.QtWidgets import QApplication, QWidget
 
         _app = QApplication.instance() or QApplication([])
         window = MainWindow(self.bridge, self.theme_manager)
@@ -30,6 +30,7 @@ class TestGuiApp(unittest.TestCase):
         self.assertEqual((window.width(), window.height()), (1280, 900))
         self.assertEqual(window.minimumSize(), window.maximumSize())
         self.assertEqual(window.stack.count(), 6)
+        self.assertIsNone(window.findChild(QWidget, "app_version_badge"))
 
         # Test switching views
         window._switch_view(2)
