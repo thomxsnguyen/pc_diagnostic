@@ -138,18 +138,6 @@ def test_report_header_only_shows_icon_actions(qtbot: Any) -> None:
 
 
 @pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
-def test_progress_updates_animate_smoothly(qtbot: Any) -> None:
-    view = DiagnosticsView(TelemetryBridge(RollingCache()))
-    qtbot.addWidget(view)
-
-    view._animate_progress(60)
-
-    assert view._progress_animation.duration() == 360
-    assert view.progress_bar.value() < 60
-    qtbot.waitUntil(lambda: view.progress_bar.value() == 60, timeout=1000)
-
-
-@pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
 def test_evidence_snapshot_fits_without_internal_scrolling(qtbot: Any) -> None:
     from PySide6.QtWidgets import QApplication
 

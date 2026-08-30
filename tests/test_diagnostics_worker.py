@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 import pytest
@@ -104,17 +105,26 @@ def test_view_runs_without_blocking_and_exports(qtbot: Any, tmp_path: Path) -> N
     cache = RollingCache()
     cache.push(_snapshot())
     bridge = TelemetryBridge(cache)
-    view = DiagnosticsView(
-        bridge,
-        diagnosis_runner=lambda _packet: (
+    release_diagnosis = Event()
+
+    def diagnosis_runner(_packet: dict[str, object]) -> str:
+        release_diagnosis.wait(timeout=1.0)
+        return (
             "# Report\n\n**Overall System Status**: WARNING\n\n"
             "## Actionable Recommendations\n- Clean dust from fans.\n"
             "- Close the busy process."
-        ),
+        )
+
+    view = DiagnosticsView(
+        bridge,
+        diagnosis_runner=diagnosis_runner,
     )
     qtbot.addWidget(view)
 
     view.start_diagnosis()
+    assert view.progress_bar.minimum() == 0
+    assert view.progress_bar.maximum() == 0
+    release_diagnosis.set()
     qtbot.waitUntil(lambda: view._worker is None, timeout=2000)
 
     markdown_path = tmp_path / "report.md"
@@ -125,7 +135,9 @@ def test_view_runs_without_blocking_and_exports(qtbot: Any, tmp_path: Path) -> N
     assert "<!doctype html>" in html_path.read_text()
     assert "Hardware fixes" in view.recommendation_categories.text()
     assert "Software fixes" in view.recommendation_categories.text()
-    qtbot.waitUntil(lambda: view.progress_bar.value() == 100, timeout=1000)
+    assert view.progress_bar.minimum() == 0
+    assert view.progress_bar.maximum() == 100
+    assert view.progress_bar.value() == 100
     assert view.copy_report() is True
 
     from PySide6.QtGui import QGuiApplication

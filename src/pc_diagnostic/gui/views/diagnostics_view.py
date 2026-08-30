@@ -21,15 +21,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import (
-        QByteArray,
-        QEasingCurve,
-        QPropertyAnimation,
-        QSize,
-        Qt,
-        QThread,
-        Signal,
-    )
+    from PySide6.QtCore import QByteArray, QSize, Qt, QThread, Signal
     from PySide6.QtGui import (
         QGuiApplication,
         QIcon,
@@ -318,10 +310,6 @@ class DiagnosticsView(QWidget):
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
         self.progress_bar.setMaximumHeight(5)
-        self._progress_animation = QPropertyAnimation(
-            self.progress_bar, b"value", self
-        )
-        self._progress_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         layout.addWidget(self.progress_bar)
 
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
@@ -450,8 +438,7 @@ class DiagnosticsView(QWidget):
         self.report_view.clear()
         self._style_health_badge(None)
         self.run_button.setEnabled(False)
-        self._progress_animation.stop()
-        self.progress_bar.setValue(0)
+        self.progress_bar.setRange(0, 0)
 
         diagnosis_runner = self._diagnosis_runner
         if diagnosis_runner is None and self._provider is not None:
@@ -461,26 +448,13 @@ class DiagnosticsView(QWidget):
         )
         self._worker = worker
         worker.status_updated.connect(self.status_label.setText)
-        worker.progress_percent.connect(self._animate_progress)
         worker.diagnosis_finished.connect(self._on_diagnosis_finished)
         worker.finished.connect(self._on_worker_stopped)
         worker.start()
 
-    def _animate_progress(self, target: int) -> None:
-        """Ease progress updates through Qt's smooth animation driver."""
-        target = max(0, min(100, target))
-        current = self.progress_bar.value()
-        if current == target:
-            return
-        self._progress_animation.stop()
-        self._progress_animation.setStartValue(current)
-        self._progress_animation.setEndValue(target)
-        self._progress_animation.setDuration(
-            max(160, min(400, abs(target - current) * 6))
-        )
-        self._progress_animation.start()
-
     def _on_diagnosis_finished(self, report: str) -> None:
+        self.progress_bar.setRange(0, 100)
+        self.progress_bar.setValue(100)
         self._report_markdown = report
         self.report_view.setMarkdown(self._format_report_for_display(report))
         self._style_health_badge(self._calculate_health_score(self._evidence))
