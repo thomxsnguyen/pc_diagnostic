@@ -21,8 +21,17 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import Qt, QThread, Signal
-    from PySide6.QtGui import QGuiApplication, QPageSize, QPdfWriter, QTextDocument
+    from PySide6.QtCore import QByteArray, QSize, Qt, QThread, Signal
+    from PySide6.QtGui import (
+        QGuiApplication,
+        QIcon,
+        QPageSize,
+        QPainter,
+        QPdfWriter,
+        QPixmap,
+        QTextDocument,
+    )
+    from PySide6.QtSvg import QSvgRenderer
     from PySide6.QtWidgets import (
         QFileDialog,
         QFrame,
@@ -159,6 +168,42 @@ def build_evidence_packet(
 
 
 if PYSIDE6_AVAILABLE:
+
+    def _report_action_icon(svg: str) -> QIcon:
+        """Render a crisp, dependency-free icon for a report action."""
+        pixmap = QPixmap(40, 40)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
+        painter = QPainter(pixmap)
+        renderer.render(painter)
+        painter.end()
+        pixmap.setDevicePixelRatio(2.0)
+        return QIcon(pixmap)
+
+
+    COPY_ICON = """
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+          <g fill="none" stroke="#94a3b8" stroke-width="1.6"
+             stroke-linejoin="round">
+            <rect x="6.5" y="6.5" width="9" height="9" rx="1.5"/>
+            <path d="M13.5 6.5V5A1.5 1.5 0 0 0 12 3.5H5
+                     A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5"/>
+          </g>
+        </svg>
+    """
+    PDF_ICON = """
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+          <path d="M5 2.75h6l4 4V17.25H5z" fill="none" stroke="#94a3b8"
+                stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M11 2.75v4h4" fill="none" stroke="#94a3b8"
+                stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M7.25 13.75c1.2-2.85 2.05-4.05 2.65-3.55
+                   .8.7-.25 3.75-1.3 4.25-.65.3-.9-.25-.15-.75
+                   1.2-.8 3.3-.85 4.3-.15"
+                fill="none" stroke="#ef4444" stroke-width="1.15"
+                stroke-linecap="round"/>
+        </svg>
+    """
 
     class DiagnosticWorkerThread(QThread):
         """Run the potentially slow diagnostic engine away from the UI thread."""
@@ -314,20 +359,22 @@ class DiagnosticsView(QWidget):
         report_title_column.addWidget(report_subtitle)
         report_header.addLayout(report_title_column, stretch=1)
 
-        self.copy_button = QPushButton("Copy")
-        self.save_markdown_button = QPushButton("Markdown")
-        self.save_html_button = QPushButton("HTML")
-        self.save_pdf_button = QPushButton("PDF")
-        self.save_markdown_button.clicked.connect(self.save_markdown)
-        self.save_html_button.clicked.connect(self.save_html)
+        self.copy_button = QPushButton()
+        self.copy_button.setObjectName("report_copy_button")
+        self.copy_button.setIcon(_report_action_icon(COPY_ICON))
+        self.copy_button.setIconSize(QSize(20, 20))
+        self.copy_button.setToolTip("Copy report")
+        self.copy_button.setAccessibleName("Copy report")
+
+        self.save_pdf_button = QPushButton()
+        self.save_pdf_button.setObjectName("report_pdf_button")
+        self.save_pdf_button.setIcon(_report_action_icon(PDF_ICON))
+        self.save_pdf_button.setIconSize(QSize(20, 20))
+        self.save_pdf_button.setToolTip("Export report as PDF")
+        self.save_pdf_button.setAccessibleName("Export report as PDF")
         self.save_pdf_button.clicked.connect(self.save_pdf)
         self.copy_button.clicked.connect(self.copy_report)
-        for button in (
-            self.copy_button,
-            self.save_markdown_button,
-            self.save_html_button,
-            self.save_pdf_button,
-        ):
+        for button in (self.copy_button, self.save_pdf_button):
             button.setProperty("class", "secondary_btn")
             button.setEnabled(False)
             report_header.addWidget(button)
@@ -413,12 +460,7 @@ class DiagnosticsView(QWidget):
         self.recommendation_categories.setText(
             f"Hardware fixes\n{hardware_text}\n\nSoftware fixes\n{software_text}"
         )
-        for button in (
-            self.save_markdown_button,
-            self.save_html_button,
-            self.save_pdf_button,
-            self.copy_button,
-        ):
+        for button in (self.copy_button, self.save_pdf_button):
             button.setEnabled(True)
         self.bridge.emit_diagnosis(report)
 

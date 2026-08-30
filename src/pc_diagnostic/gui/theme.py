@@ -281,6 +281,14 @@ class ThemeManager:
             border-color: {t.border_accent};
         }}
 
+        QPushButton#report_copy_button, QPushButton#report_pdf_button {{
+            min-width: 34px;
+            max-width: 34px;
+            min-height: 34px;
+            max-height: 34px;
+            padding: 0;
+        }}
+
         /* --- Progress Bars --- */
         QProgressBar {{
             background-color: {t.bg_input};

@@ -122,6 +122,21 @@ def test_report_exports(qtbot: Any, tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
+def test_report_header_only_shows_icon_actions(qtbot: Any) -> None:
+    view = DiagnosticsView(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(view)
+
+    assert view.copy_button.text() == ""
+    assert view.copy_button.toolTip() == "Copy report"
+    assert not view.copy_button.icon().isNull()
+    assert view.save_pdf_button.text() == ""
+    assert view.save_pdf_button.toolTip() == "Export report as PDF"
+    assert not view.save_pdf_button.icon().isNull()
+    assert not hasattr(view, "save_markdown_button")
+    assert not hasattr(view, "save_html_button")
+
+
+@pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
 def test_selected_provider_is_passed_to_default_diagnosis_runner(
     qtbot: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
