@@ -7,6 +7,7 @@ import pytest
 
 from pc_diagnostic.cache import RollingCache
 from pc_diagnostic.gui.bridge import PYSIDE6_AVAILABLE, TelemetryBridge
+from pc_diagnostic.gui.theme import ThemeManager
 from pc_diagnostic.gui.views.diagnostics_view import (
     DiagnosticsView,
     DiagnosticWorkerThread,
@@ -134,6 +135,51 @@ def test_report_header_only_shows_icon_actions(qtbot: Any) -> None:
     assert not view.save_pdf_button.icon().isNull()
     assert not hasattr(view, "save_markdown_button")
     assert not hasattr(view, "save_html_button")
+
+
+@pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
+def test_progress_updates_animate_smoothly(qtbot: Any) -> None:
+    view = DiagnosticsView(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(view)
+
+    view._animate_progress(60)
+
+    assert view._progress_animation.duration() == 360
+    assert view.progress_bar.value() < 60
+    qtbot.waitUntil(lambda: view.progress_bar.value() == 60, timeout=1000)
+
+
+@pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
+def test_evidence_snapshot_fits_without_internal_scrolling(qtbot: Any) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    view = DiagnosticsView(TelemetryBridge(RollingCache()))
+    view.setStyleSheet(ThemeManager().get_stylesheet())
+    view.resize(1080, 760)
+    qtbot.addWidget(view)
+    view.show()
+
+    evidence = build_evidence_packet(_snapshot())
+    evidence["top_cpu_procs"] = [
+        {"pid": str(index), "name": f"CPU process {index}", "cpu": index * 3.0}
+        for index in range(1, 6)
+    ]
+    evidence["top_mem_procs"] = [
+        {
+            "pid": str(index),
+            "name": f"Memory process {index}",
+            "cpu": index * 2.0,
+            "mem_str": f"{index * 100} MB",
+        }
+        for index in range(1, 6)
+    ]
+    view._populate_evidence_tree(evidence)
+    QApplication.processEvents()
+
+    assert view.evidence_tree.topLevelItemCount() == 5
+    assert "5 CPU / 5 memory processes" in view.evidence_subtitle.text()
+    assert view.evidence_tree.verticalScrollBar().maximum() == 0
+    assert view.evidence_tree.horizontalScrollBar().maximum() == 0
 
 
 @pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")

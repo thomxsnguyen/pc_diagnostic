@@ -125,7 +125,7 @@ def test_view_runs_without_blocking_and_exports(qtbot: Any, tmp_path: Path) -> N
     assert "<!doctype html>" in html_path.read_text()
     assert "Hardware fixes" in view.recommendation_categories.text()
     assert "Software fixes" in view.recommendation_categories.text()
-    assert view.progress_bar.value() == 100
+    qtbot.waitUntil(lambda: view.progress_bar.value() == 100, timeout=1000)
     assert view.copy_report() is True
 
     from PySide6.QtGui import QGuiApplication

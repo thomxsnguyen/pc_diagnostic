@@ -21,7 +21,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import QByteArray, QSize, Qt, QThread, Signal
+    from PySide6.QtCore import (
+        QByteArray,
+        QEasingCurve,
+        QPropertyAnimation,
+        QSize,
+        Qt,
+        QThread,
+        Signal,
+    )
     from PySide6.QtGui import (
         QGuiApplication,
         QIcon,
@@ -310,6 +318,10 @@ class DiagnosticsView(QWidget):
         self.progress_bar.setValue(0)
         self.progress_bar.setTextVisible(False)
         self.progress_bar.setMaximumHeight(5)
+        self._progress_animation = QPropertyAnimation(
+            self.progress_bar, b"value", self
+        )
+        self._progress_animation.setEasingCurve(QEasingCurve.Type.OutCubic)
         layout.addWidget(self.progress_bar)
 
         splitter = QSplitter(Qt.Orientation.Horizontal, self)
@@ -319,26 +331,29 @@ class DiagnosticsView(QWidget):
         evidence_card = QFrame(splitter)
         evidence_card.setProperty("class", "card")
         evidence_layout = QVBoxLayout(evidence_card)
-        evidence_layout.setContentsMargins(14, 14, 14, 14)
-        evidence_layout.setSpacing(10)
+        evidence_layout.setContentsMargins(12, 12, 12, 12)
+        evidence_layout.setSpacing(6)
 
         evidence_title = QLabel("Evidence snapshot")
         evidence_title.setObjectName("studio_section_title")
-        evidence_subtitle = QLabel("Telemetry captured for this analysis")
-        evidence_subtitle.setObjectName("studio_section_subtitle")
+        self.evidence_subtitle = QLabel("Telemetry captured for this analysis")
+        self.evidence_subtitle.setObjectName("studio_section_subtitle")
         evidence_layout.addWidget(evidence_title)
-        evidence_layout.addWidget(evidence_subtitle)
+        evidence_layout.addWidget(self.evidence_subtitle)
 
         self.evidence_tree = QTreeWidget(evidence_card)
         self.evidence_tree.setObjectName("evidence_tree")
-        self.evidence_tree.setHeaderLabels(["Evidence", "Captured value"])
+        self.evidence_tree.setHeaderLabels(["Metric", "Value"])
         self.evidence_tree.setAlternatingRowColors(False)
-        self.evidence_tree.setIndentation(16)
+        self.evidence_tree.setIndentation(13)
         self.evidence_tree.setUniformRowHeights(True)
+        self.evidence_tree.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
         evidence_header = self.evidence_tree.header()
         evidence_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Interactive)
         evidence_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
-        evidence_header.resizeSection(0, 190)
+        evidence_header.resizeSection(0, 230)
         evidence_layout.addWidget(self.evidence_tree)
 
         report_card = QFrame(splitter)
@@ -415,9 +430,9 @@ class DiagnosticsView(QWidget):
 
         splitter.addWidget(evidence_card)
         splitter.addWidget(report_card)
-        splitter.setStretchFactor(0, 1)
-        splitter.setStretchFactor(1, 2)
-        splitter.setSizes([360, 760])
+        splitter.setStretchFactor(0, 5)
+        splitter.setStretchFactor(1, 6)
+        splitter.setSizes([480, 640])
         layout.addWidget(splitter, stretch=1)
 
     def start_diagnosis(self) -> None:
@@ -435,6 +450,7 @@ class DiagnosticsView(QWidget):
         self.report_view.clear()
         self._style_health_badge(None)
         self.run_button.setEnabled(False)
+        self._progress_animation.stop()
         self.progress_bar.setValue(0)
 
         diagnosis_runner = self._diagnosis_runner
@@ -445,10 +461,24 @@ class DiagnosticsView(QWidget):
         )
         self._worker = worker
         worker.status_updated.connect(self.status_label.setText)
-        worker.progress_percent.connect(self.progress_bar.setValue)
+        worker.progress_percent.connect(self._animate_progress)
         worker.diagnosis_finished.connect(self._on_diagnosis_finished)
         worker.finished.connect(self._on_worker_stopped)
         worker.start()
+
+    def _animate_progress(self, target: int) -> None:
+        """Ease progress updates through Qt's smooth animation driver."""
+        target = max(0, min(100, target))
+        current = self.progress_bar.value()
+        if current == target:
+            return
+        self._progress_animation.stop()
+        self._progress_animation.setStartValue(current)
+        self._progress_animation.setEndValue(target)
+        self._progress_animation.setDuration(
+            max(160, min(400, abs(target - current) * 6))
+        )
+        self._progress_animation.start()
 
     def _on_diagnosis_finished(self, report: str) -> None:
         self._report_markdown = report
@@ -539,14 +569,16 @@ class DiagnosticsView(QWidget):
     def _populate_evidence_tree(self, evidence: dict[str, Any]) -> None:
         """Display diagnostic evidence with readable labels, units, and hierarchy."""
         self.evidence_tree.clear()
+        timestamp = self._format_timestamp(evidence.get("snapshot_timestamp"))
+        cpu_count = len(evidence.get("top_cpu_procs", []))
+        memory_count = len(evidence.get("top_mem_procs", []))
+        self.evidence_subtitle.setText(
+            f"Captured {timestamp} · {cpu_count} CPU / {memory_count} memory processes"
+        )
         groups = (
             (
                 "System & CPU",
                 (
-                    (
-                        "Captured",
-                        self._format_timestamp(evidence.get("snapshot_timestamp")),
-                    ),
                     ("Processor", str(evidence.get("cpu_model", "Unknown"))),
                     ("CPU utilization", self._format_percent(evidence.get("cpu_util"))),
                 ),
@@ -570,7 +602,9 @@ class DiagnosticsView(QWidget):
             parent = QTreeWidgetItem([group_name, ""])
             self.evidence_tree.addTopLevelItem(parent)
             for label, value in rows:
-                QTreeWidgetItem(parent, [label, value])
+                item = QTreeWidgetItem(parent, [label, value])
+                item.setToolTip(0, label)
+                item.setToolTip(1, value)
             parent.setExpanded(True)
 
         self._append_process_group(
@@ -579,7 +613,9 @@ class DiagnosticsView(QWidget):
         self._append_process_group(
             "Top Memory Processes", evidence.get("top_mem_procs", []), primary="memory"
         )
-        self._append_incident_group(evidence.get("active_incidents", []))
+        incidents = evidence.get("active_incidents", [])
+        if incidents:
+            self._append_incident_group(incidents)
 
     @staticmethod
     def _format_percent(value: Any) -> str:
@@ -620,7 +656,7 @@ class DiagnosticsView(QWidget):
         self, title: str, processes: Any, *, primary: str
     ) -> None:
         process_list = processes if isinstance(processes, list) else []
-        parent = QTreeWidgetItem([title, f"{len(process_list)} captured"])
+        parent = QTreeWidgetItem([title, f"{len(process_list)} processes"])
         self.evidence_tree.addTopLevelItem(parent)
         for index, process in enumerate(process_list, start=1):
             if not isinstance(process, dict):
@@ -634,14 +670,11 @@ class DiagnosticsView(QWidget):
                     memory = _format_bytes(float(process.get("mem", 0.0)))
                 except (TypeError, ValueError):
                     memory = "Unavailable"
-            detail = (
-                f"{cpu} CPU · {memory} · PID {pid}"
-                if primary == "cpu"
-                else f"{memory} · {cpu} CPU · PID {pid}"
-            )
-            item = QTreeWidgetItem(parent, [f"{index}. {name}", detail])
+            full_detail = f"{cpu} CPU · {memory} · PID {pid}"
+            primary_value = cpu if primary == "cpu" else str(memory)
+            item = QTreeWidgetItem(parent, [f"{index}. {name}", primary_value])
             item.setToolTip(0, name)
-            item.setToolTip(1, detail)
+            item.setToolTip(1, full_detail)
         parent.setExpanded(bool(process_list))
 
     def _append_incident_group(self, incidents: Any) -> None:

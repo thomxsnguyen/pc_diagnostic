@@ -364,12 +364,21 @@ class ThemeManager:
             background-color: {t.bg_input};
             border: 1px solid {t.border_subtle};
             border-radius: 2px;
-            padding: 10px;
+            padding: 6px;
+        }}
+
+        QTreeWidget#evidence_tree {{
+            font-size: 10px;
         }}
 
         QTreeWidget#evidence_tree::item {{
-            min-height: 25px;
-            padding: 2px 4px;
+            min-height: 18px;
+            padding: 0 3px;
+        }}
+
+        QTreeWidget#evidence_tree QHeaderView::section {{
+            padding: 5px 6px;
+            font-size: 9px;
         }}
 
         QTreeWidget#evidence_tree::item:selected {{
