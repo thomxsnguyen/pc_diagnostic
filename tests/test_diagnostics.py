@@ -21,9 +21,12 @@ def test_local_diagnostic_analyzer_healthy() -> None:
     report = analyzer.analyze(evidence)
 
     assert "Overall System Status**: HEALTHY" in report
-    assert "System Telemetry Summary" in report
-    assert "Diagnostics & Anomalies" in report
-    assert "No anomalies or thresholds violated" in report
+    assert "## Executive Summary" in report
+    assert "## System Snapshot" in report
+    assert "| CPU utilization | 10.0% |" in report
+    assert "## Findings & Risk Assessment" in report
+    assert "No active anomalies" in report
+    assert "## Recommended Actions" in report
     assert "No action required" in report
 
 

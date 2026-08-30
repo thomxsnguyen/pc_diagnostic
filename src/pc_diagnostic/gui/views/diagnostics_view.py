@@ -388,12 +388,16 @@ class DiagnosticsView(QWidget):
         self.report_view.setOpenExternalLinks(True)
         self.report_view.document().setDocumentMargin(14.0)
         self.report_view.document().setDefaultStyleSheet(
-            "h1 { font-size: 22px; font-weight: 700; margin: 0 0 14px 0; }"
-            "h2 { font-size: 16px; font-weight: 700; margin: 20px 0 8px 0; }"
-            "h3 { font-size: 13px; font-weight: 700; margin: 16px 0 6px 0; }"
-            "p { margin: 0 0 10px 0; line-height: 1.35; }"
-            "ul, ol { margin: 4px 0 14px 22px; }"
-            "li { margin-bottom: 6px; }"
+            "h1 { font-size: 20px; font-weight: 700; margin: 0 0 12px 0; }"
+            "h2 { font-size: 15px; font-weight: 700; margin: 18px 0 8px 0; }"
+            "h3 { font-size: 12px; font-weight: 700; margin: 14px 0 6px 0; }"
+            "p { margin: 0 0 9px 0; line-height: 1.4; }"
+            "blockquote { margin: 8px 0 14px 0; padding: 8px 12px; }"
+            "table { border-collapse: collapse; margin: 6px 0 14px 0; }"
+            "th, td { padding: 6px 10px; border-bottom: 1px solid #4b5563; }"
+            "th { font-weight: 700; }"
+            "ul, ol { margin: 4px 0 12px 20px; }"
+            "li { margin-bottom: 5px; line-height: 1.35; }"
         )
         self.report_view.setPlaceholderText(
             "Run a diagnosis to generate hardware and software recommendations."
@@ -502,10 +506,17 @@ class DiagnosticsView(QWidget):
     @staticmethod
     def _categorise_recommendations(report: str) -> tuple[list[str], list[str]]:
         """Present generated recommendations under hardware/software headings."""
-        sections = re.split(r"Actionable Recommendations", report, flags=re.I)
+        sections = re.split(
+            r"(?:Actionable Recommendations|Recommended Actions)",
+            report,
+            flags=re.I,
+        )
         text = sections[-1] if len(sections) > 1 else report
         recommendations = [
-            match.strip() for match in re.findall(r"^\s*[-*]\s+(.+)$", text, flags=re.M)
+            re.sub(r"\*\*(.*?)\*\*", r"\1", match.strip())
+            for match in re.findall(
+                r"^\s*(?:[-*]|\d+[.)])\s+(.+)$", text, flags=re.M
+            )
         ]
         hardware_terms = (
             "airflow",

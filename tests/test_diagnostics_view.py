@@ -80,6 +80,19 @@ def test_report_display_adds_section_dividers_without_changing_content() -> None
     assert "Summary" in display
 
 
+def test_numbered_report_actions_feed_recommendation_summary() -> None:
+    report = (
+        "## Recommended Actions\n"
+        "1. **Clean the cooling vents.** Remove accumulated dust.\n"
+        "2. Close the high-usage background process."
+    )
+
+    hardware, software = DiagnosticsView._categorise_recommendations(report)
+
+    assert hardware == ["Clean the cooling vents. Remove accumulated dust."]
+    assert software == ["Close the high-usage background process."]
+
+
 @pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 is unavailable")
 def test_worker_emits_report_without_blocking(
     qtbot: Any, monkeypatch: pytest.MonkeyPatch

@@ -2,6 +2,7 @@ import logging
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Any, Protocol
 
 from pc_diagnostic.credentials import (
@@ -106,55 +107,88 @@ class LocalDiagnosticAnalyzer:
         elif len(issues) == 1:
             status = "WARNING"
 
-        # Generate report
+        if status == "HEALTHY":
+            executive_summary = (
+                "The system is operating within configured CPU, memory, and "
+                "thermal thresholds. No active condition requires intervention."
+            )
+        elif status == "WARNING":
+            executive_summary = (
+                "One condition requires attention. Review the finding and "
+                "recommended action below to prevent performance degradation."
+            )
+        else:
+            executive_summary = (
+                "Multiple conditions require prompt attention. Address the "
+                "highest-impact findings below and reassess system health."
+            )
+
+        captured_at = "Not recorded"
+        try:
+            captured_at = datetime.fromtimestamp(
+                float(evidence["snapshot_timestamp"])
+            ).astimezone().strftime("%b %d, %Y · %I:%M %p")
+        except (KeyError, OSError, OverflowError, TypeError, ValueError):
+            pass
+
+        # Generate a consistent report suitable for the UI and PDF export.
         report_lines = [
-            "# PC Diagnostic Analysis Report",
+            "# PC Diagnostic Report",
             "",
-            f"**Overall System Status**: {status}",
+            f"> **Overall System Status**: {status}",
+            f"> **Assessment Time**: {captured_at}",
             "",
-            "## System Telemetry Summary",
-            f"- **CPU Model**: {evidence.get('cpu_model', 'Unknown')}",
-            f"- **CPU Utilization**: {cpu_util:.1f}%",
-            f"- **Memory Utilization**: {ram_util:.1f}% "
-            f"({evidence.get('ram_used_str', 'N/A')} used)",
+            "## Executive Summary",
+            executive_summary,
+            "",
+            "## System Snapshot",
+            "| Metric | Current Reading |",
+            "|:--|--:|",
+            f"| Processor | {evidence.get('cpu_model', 'Unknown')} |",
+            f"| CPU utilization | {cpu_util:.1f}% |",
+            f"| Memory utilization | {ram_util:.1f}% |",
+            f"| Memory used | {evidence.get('ram_used_str', 'N/A')} |",
         ]
 
         if cpu_temp != -1.0:
-            report_lines.append(f"- **CPU Temp**: {cpu_temp:.1f} °C")
+            report_lines.append(f"| CPU temperature | {cpu_temp:.1f} °C |")
         if gpu_temp != -1.0:
-            report_lines.append(f"- **GPU Temp**: {gpu_temp:.1f} °C")
+            report_lines.append(f"| GPU temperature | {gpu_temp:.1f} °C |")
         if evidence.get("fan_speed", -1.0) != -1.0:
-            report_lines.append(f"- **Fan Speed**: {evidence.get('fan_speed'):.0f} RPM")
-
-        report_lines.extend(
-            [
-                "",
-                "## Diagnostics & Anomalies",
-            ]
-        )
-
-        if issues:
-            for issue in issues:
-                report_lines.append(f"- {issue}")
-        else:
             report_lines.append(
-                "- No anomalies or thresholds violated. "
-                "System parameters are within healthy bounds."
+                f"| Fan speed | {evidence.get('fan_speed'):.0f} RPM |"
             )
 
         report_lines.extend(
             [
                 "",
-                "## Actionable Recommendations",
+                "## Findings & Risk Assessment",
+            ]
+        )
+
+        if issues:
+            for index, issue in enumerate(issues, start=1):
+                report_lines.append(f"{index}. {issue}")
+        else:
+            report_lines.append(
+                "1. **No active anomalies.** No thresholds were violated; "
+                "observed system parameters remain within healthy bounds."
+            )
+
+        report_lines.extend(
+            [
+                "",
+                "## Recommended Actions",
             ]
         )
 
         if recommendations:
-            for rec in recommendations:
-                report_lines.append(f"- {rec}")
+            for index, recommendation in enumerate(recommendations, start=1):
+                report_lines.append(f"{index}. {recommendation}")
         else:
             report_lines.append(
-                "- No action required. Continue normal system operations."
+                "1. **No action required.** Continue normal system operations "
+                "and routine monitoring."
             )
 
         return "\n".join(report_lines)
@@ -263,12 +297,18 @@ def run_diagnosis(
                     f"{evidence_str}\n\n"
                     "Identify any performance anomalies, bottlenecks, "
                     "runaway processes, or overheating risks. "
-                    "Provide a plain-language diagnosis and specific "
-                    "actionable recommendations to resolve the issues."
+                    "Produce a concise professional report using exactly these "
+                    "markdown sections: '# PC Diagnostic Report', an overall "
+                    "status and assessment time blockquote, '## Executive "
+                    "Summary', '## System Snapshot' with a Metric/Current "
+                    "Reading table, '## Findings & Risk Assessment', and "
+                    "'## Recommended Actions'. Number findings and actions, "
+                    "prioritize the highest-impact item first, and do not invent "
+                    "telemetry that is absent from the evidence."
                 ),
                 expected_output=(
-                    "A clean, structured markdown report summarizing "
-                    "status, identified anomalies, and recommendations."
+                    "A concise, decision-ready markdown diagnostic report that "
+                    "follows the required section order and contains no preamble."
                 ),
                 agent=analyst,
             )
