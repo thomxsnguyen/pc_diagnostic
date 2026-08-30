@@ -12,6 +12,7 @@ from pc_diagnostic.gui.components import (
 
 if TYPE_CHECKING:
     from pc_diagnostic.gui.bridge import TelemetryBridge
+    from pc_diagnostic.gui.theme import ThemeTokens
     from pc_diagnostic.models import Snapshot
 
 try:
@@ -246,6 +247,28 @@ class OverviewView(QWidget):
         self.chart = TimeSeriesChart(maxlen=60, parent=self)
         layout.addWidget(self.chart)
         return card
+
+    def apply_theme(self, tokens: ThemeTokens) -> None:
+        """Apply semantic theme colors to the custom-painted widgets."""
+        for gauge in (self.cpu_gauge, self.mem_gauge, self.thermal_gauge):
+            gauge.set_theme_colors(
+                track=tokens.border_subtle,
+                normal=tokens.accent_primary,
+                warning=tokens.status_warning,
+                critical=tokens.status_critical,
+                text=tokens.text_primary,
+                subtitle=tokens.text_secondary,
+            )
+
+        self.chart.set_theme_colors(
+            background=tokens.bg_card,
+            grid=tokens.border_subtle,
+            text=tokens.text_secondary,
+            cpu=tokens.accent_primary,
+            memory=tokens.text_muted,
+            disk=tokens.status_normal,
+            network=tokens.status_warning,
+        )
 
     def _on_snapshot(self, snapshot: Snapshot) -> None:
         """Process incoming telemetry snapshot and update all UI sub-components."""

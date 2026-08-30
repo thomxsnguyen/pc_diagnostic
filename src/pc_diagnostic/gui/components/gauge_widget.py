@@ -147,7 +147,7 @@ class RadialGaugeWidget(QWidget):
         # 3. Draw Title (Top)
         painter.setPen(self._color_subtitle)
         title_font = QFont(self.font())
-        title_font.setPointSize(9)
+        title_font.setPointSize(10)
         title_font.setWeight(QFont.Weight.DemiBold)
         painter.setFont(title_font)
         painter.drawText(
@@ -159,7 +159,7 @@ class RadialGaugeWidget(QWidget):
         # 4. Draw Center Value
         painter.setPen(self._color_text)
         val_font = QFont(self.font())
-        val_font.setPointSize(18)
+        val_font.setPointSize(21)
         val_font.setBold(True)
         painter.setFont(val_font)
         val_str = (
@@ -177,8 +177,8 @@ class RadialGaugeWidget(QWidget):
         if self._subtitle:
             painter.setPen(self._color_subtitle)
             sub_font = QFont(self.font())
-            sub_font.setPointSize(8)
-            sub_font.setBold(False)
+            sub_font.setPointSize(9)
+            sub_font.setWeight(QFont.Weight.Medium)
             painter.setFont(sub_font)
             painter.drawText(
                 QRectF(0, center_y + 14, width, 20),

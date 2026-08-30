@@ -3,6 +3,7 @@ import unittest
 
 from pc_diagnostic.cache import RollingCache
 from pc_diagnostic.gui.bridge import PYSIDE6_AVAILABLE, TelemetryBridge
+from pc_diagnostic.gui.theme import CLEAN_LIGHT
 from pc_diagnostic.gui.views.overview_view import OverviewView
 from pc_diagnostic.models import MetricReading, MetricUnit, Snapshot
 
@@ -18,6 +19,13 @@ class TestOverviewView(unittest.TestCase):
 
     def test_overview_view_init_and_snapshot_update(self) -> None:
         view = OverviewView(self.bridge)
+
+        if PYSIDE6_AVAILABLE:
+            view.apply_theme(CLEAN_LIGHT)
+            self.assertEqual(view.cpu_gauge._color_text.name(), "#0f172a")
+            self.assertEqual(view.cpu_gauge._color_track.name(), "#e2e8f0")
+            self.assertEqual(view.chart._color_bg.name(), "#ffffff")
+            self.assertEqual(view.chart._color_text.name(), "#334155")
 
         readings = [
             MetricReading(

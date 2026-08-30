@@ -71,6 +71,7 @@ class MainWindow(QMainWindow):
 
         # Apply initial theme stylesheet
         self.setStyleSheet(self.theme_manager.get_stylesheet())
+        self.overview_view.apply_theme(self.theme_manager.tokens)
 
     def _init_ui(self) -> None:
         """Construct the main window layout: Header + Sidebar + Content Stack."""
@@ -152,6 +153,9 @@ class MainWindow(QMainWindow):
         self.theme_combo.setObjectName("theme_combo")
         self.theme_combo.addItem("Dark", ThemeMode.OLED_STEALTH)
         self.theme_combo.addItem("Light", ThemeMode.CLEAN_LIGHT)
+        active_theme_index = self.theme_combo.findData(self.theme_manager.mode)
+        if active_theme_index >= 0:
+            self.theme_combo.setCurrentIndex(active_theme_index)
         self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
         status_layout.addWidget(self.theme_combo)
 
@@ -225,6 +229,7 @@ class MainWindow(QMainWindow):
         mode: ThemeMode = self.theme_combo.currentData()
         stylesheet = self.theme_manager.set_theme(mode)
         self.setStyleSheet(stylesheet)
+        self.overview_view.apply_theme(self.theme_manager.tokens)
 
 
 def run_gui(

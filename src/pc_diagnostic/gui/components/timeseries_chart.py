@@ -116,6 +116,29 @@ class TimeSeriesChart(QWidget):
             if PYSIDE6_AVAILABLE and hasattr(self, "update"):
                 self.update()
 
+    def set_theme_colors(
+        self,
+        *,
+        background: str,
+        grid: str,
+        text: str,
+        cpu: str,
+        memory: str,
+        disk: str,
+        network: str,
+    ) -> None:
+        """Apply the active theme to the custom-painted chart."""
+        if not PYSIDE6_AVAILABLE:
+            return
+
+        self._color_bg = QColor(background)
+        self._color_grid = QColor(grid)
+        self._color_text = QColor(text)
+        series_colors = (cpu, memory, disk, network)
+        for info, color in zip(self._series.values(), series_colors, strict=True):
+            info["color"] = QColor(color)
+        self.update()
+
     def _throughput_scale(self) -> float:
         """Return one readable MB/s scale shared by disk and network series."""
         peak = max(
