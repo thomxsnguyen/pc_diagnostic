@@ -12,14 +12,24 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import QEvent, QObject, QPoint, Qt
-    from PySide6.QtGui import QAction, QColor, QIcon, QMouseEvent, QPainter, QPixmap
+    from PySide6.QtCore import QEvent, QObject, QPoint, QRectF, Qt
+    from PySide6.QtGui import (
+        QAction,
+        QColor,
+        QIcon,
+        QMouseEvent,
+        QPainter,
+        QPaintEvent,
+        QPixmap,
+    )
     from PySide6.QtWidgets import (
         QApplication,
         QGridLayout,
+        QHBoxLayout,
         QLabel,
         QMenu,
         QSystemTrayIcon,
+        QToolButton,
         QVBoxLayout,
         QWidget,
     )
@@ -52,19 +62,38 @@ if PYSIDE6_AVAILABLE:
             self.bridge.snapshot_updated.connect(self.update_snapshot)
 
         def _init_ui(self) -> None:
+            self.setObjectName("mini_hud")
             self.setStyleSheet(
-                "QWidget#mini_hud { background-color: rgba(10, 15, 24, 225); "
-                "border: 1px solid #30343B; border-radius: 6px; } "
                 "QLabel { color: #ECEEF1; font-size: 11px; }"
             )
-            self.setObjectName("mini_hud")
             layout = QVBoxLayout(self)
             layout.setContentsMargins(14, 10, 14, 10)
             layout.setSpacing(6)
 
+            title_row = QHBoxLayout()
+            title_row.setContentsMargins(0, 0, 0, 0)
+            title_row.setSpacing(6)
             title = QLabel("PC DIAGNOSTIC")
             title.setStyleSheet("font-size: 11px; font-weight: 700; color: #93C5FD;")
-            layout.addWidget(title)
+            title_row.addWidget(title)
+            title_row.addStretch(1)
+
+            self.minimize_button = QToolButton(self)
+            self.minimize_button.setObjectName("hud_minimize_button")
+            self.minimize_button.setText("\N{MINUS SIGN}")
+            self.minimize_button.setToolTip("Minimize mini HUD")
+            self.minimize_button.setAccessibleName("Minimize mini HUD")
+            self.minimize_button.setFixedSize(20, 20)
+            self.minimize_button.setStyleSheet(
+                "QToolButton { background: transparent; color: #A6ABB3; "
+                "border: none; border-radius: 3px; font-size: 16px; "
+                "font-weight: 600; padding: 0; } "
+                "QToolButton:hover { background: rgba(255, 255, 255, 18); "
+                "color: #ECEEF1; }"
+            )
+            self.minimize_button.clicked.connect(self._minimize_overlay)
+            title_row.addWidget(self.minimize_button)
+            layout.addLayout(title_row)
 
             grid = QGridLayout()
             grid.setHorizontalSpacing(18)
@@ -83,6 +112,21 @@ if PYSIDE6_AVAILABLE:
             self.process_label.setStyleSheet("color: #A6ABB3; font-size: 10px;")
             self.process_label.setTextFormat(Qt.TextFormat.PlainText)
             layout.addWidget(self.process_label)
+
+        def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
+            """Paint a reliable translucent card behind the frameless HUD."""
+            super().paintEvent(event)
+            painter = QPainter(self)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QColor(48, 52, 59, 235))
+            painter.setBrush(QColor(21, 23, 27, 218))
+            painter.drawRoundedRect(
+                QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 6.0, 6.0
+            )
+            painter.end()
+
+        def _minimize_overlay(self) -> None:
+            self.showMinimized()
 
         @staticmethod
         def _metric(snapshot: Snapshot, names: tuple[str, ...]) -> float | None:

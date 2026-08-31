@@ -416,3 +416,68 @@
 2026-08-30 13:08:35,286 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
 2026-08-30 13:08:35,287 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
 2026-08-30 13:08:35,289 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:26,120 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-30 13:25:26,125 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-30 13:25:26,126 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-30 13:25:31,669 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:31,670 [INFO] openai._base_client: Retrying request to /chat/completions in 0.417437 seconds
+2026-08-30 13:25:32,187 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:32,191 [INFO] openai._base_client: Retrying request to /chat/completions in 0.783616 seconds
+2026-08-30 13:25:33,098 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:33,099 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:33,100 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:33,108 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:33,188 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:33,190 [INFO] openai._base_client: Retrying request to /chat/completions in 0.375463 seconds
+2026-08-30 13:25:33,668 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:33,669 [INFO] openai._base_client: Retrying request to /chat/completions in 0.796028 seconds
+2026-08-30 13:25:34,539 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:34,540 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:34,541 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:34,542 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:34,607 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:34,607 [INFO] openai._base_client: Retrying request to /chat/completions in 0.431944 seconds
+2026-08-30 13:25:35,131 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:35,131 [INFO] openai._base_client: Retrying request to /chat/completions in 0.801155 seconds
+2026-08-30 13:25:36,003 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:25:36,004 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:36,005 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:36,015 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:25:36,021 [WARNING] pc_diagnostic.diagnostics.crew: CrewAI execution failed; falling back to local analysis
+2026-08-30 13:42:20,077 [INFO] pc_diagnostic.collector: Stopping collector thread...
+2026-08-30 13:42:20,106 [INFO] pc_diagnostic.collector: Collector thread stopped.
+2026-08-30 13:42:20,106 [INFO] pc_diagnostic: PC Diagnostic stopped.
+2026-08-30 13:54:48,328 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-30 13:54:48,333 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-30 13:54:48,334 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-30 13:55:46,740 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:46,745 [INFO] openai._base_client: Retrying request to /chat/completions in 0.467422 seconds
+2026-08-30 13:55:47,480 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:47,481 [INFO] openai._base_client: Retrying request to /chat/completions in 0.948235 seconds
+2026-08-30 13:55:48,663 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:48,668 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:48,668 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:48,695 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:48,990 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:48,990 [INFO] openai._base_client: Retrying request to /chat/completions in 0.494922 seconds
+2026-08-30 13:55:50,015 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:50,016 [INFO] openai._base_client: Retrying request to /chat/completions in 0.909050 seconds
+2026-08-30 13:55:51,025 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:51,026 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:51,027 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:51,029 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:51,123 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:51,124 [INFO] openai._base_client: Retrying request to /chat/completions in 0.471492 seconds
+2026-08-30 13:55:51,860 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:51,861 [INFO] openai._base_client: Retrying request to /chat/completions in 0.978717 seconds
+2026-08-30 13:55:52,902 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-30 13:55:52,904 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:52,904 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:52,906 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-30 13:55:52,913 [WARNING] pc_diagnostic.diagnostics.crew: CrewAI execution failed; falling back to local analysis
+2026-08-30 20:33:23,024 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-30 20:33:23,029 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-30 20:33:23,029 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-30 20:34:32,764 [INFO] pc_diagnostic.collector: Stopping collector thread...
+2026-08-30 20:34:32,765 [INFO] pc_diagnostic.collector: Collector thread stopped.
+2026-08-30 20:34:32,765 [INFO] pc_diagnostic: PC Diagnostic stopped.

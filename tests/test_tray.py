@@ -13,6 +13,10 @@ from pc_diagnostic.models import MetricReading, MetricUnit, Snapshot
 
 pytestmark = pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 not installed")
 
+if PYSIDE6_AVAILABLE:
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QColor, QImage
+
 
 def _snapshot() -> Snapshot:
     return Snapshot(
@@ -48,6 +52,39 @@ def test_mini_hud_displays_metrics_and_missing_gpu_as_na(qtbot: Any) -> None:
     assert hud.gpu_label.text() == "GPU  N/A"
     assert hud.temp_label.text() == "TEMP 73°C"
     assert "renderer" in hud.process_label.text()
+
+
+def test_mini_hud_uses_translucent_app_surface(qtbot: Any) -> None:
+    hud = MiniHud(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(hud)
+
+    assert hud.objectName() == "mini_hud"
+    assert hud.testAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+
+    image = QImage(hud.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(QColor(0, 0, 0, 0))
+    hud.render(image)
+    surface = image.pixelColor(8, hud.height() // 2)
+
+    assert surface.red() == 21
+    assert surface.green() == 23
+    assert surface.blue() == 27
+    assert surface.alpha() == 218
+
+
+def test_mini_hud_minimize_control(
+    qtbot: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hud = MiniHud(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(hud)
+    minimized: list[bool] = []
+    monkeypatch.setattr(hud, "showMinimized", lambda: minimized.append(True))
+
+    qtbot.mouseClick(hud.minimize_button, Qt.MouseButton.LeftButton)
+
+    assert minimized == [True]
+    assert hud.minimize_button.toolTip() == "Minimize mini HUD"
+    assert hud.minimize_button.accessibleName() == "Minimize mini HUD"
 
 
 def test_tray_menu_actions_and_diagnosis_route(
@@ -95,4 +132,3 @@ def test_firing_alert_uses_tray_notification(
 
     assert len(messages) == 1
     assert "high_cpu" in messages[0][1]
-
