@@ -16,6 +16,8 @@ try:
     from PySide6.QtGui import (
         QAction,
         QColor,
+        QFont,
+        QFontMetrics,
         QIcon,
         QMouseEvent,
         QPainter,
@@ -216,10 +218,14 @@ if PYSIDE6_AVAILABLE:
             self.bridge = bridge
             self._quitting = False
             self._last_cpu: float | None = None
+            self._last_ram: float | None = None
+            self._last_gpu: float | None = None
             self._last_temp: float | None = None
             self.mini_hud = MiniHud(bridge)
 
-            self.tray_icon = QSystemTrayIcon(self._render_icon("—"), self)
+            self.tray_icon = QSystemTrayIcon(
+                self._render_icon("CPU N/A   RAM N/A   GPU N/A   TEMP N/A"), self
+            )
             self.tray_icon.setToolTip("PC Diagnostic — waiting for telemetry")
             self.menu = QMenu(main_window)
             self.open_action = QAction("Open Dashboard", self)
@@ -310,6 +316,10 @@ if PYSIDE6_AVAILABLE:
 
         def _on_snapshot(self, snapshot: Snapshot) -> None:
             self._last_cpu = MiniHud._metric(snapshot, ("cpu.utilization.total",))
+            self._last_ram = MiniHud._metric(snapshot, ("memory.utilization",))
+            self._last_gpu = MiniHud._metric(
+                snapshot, ("gpu.utilization.total", "gpu.utilization")
+            )
             self._last_temp = MiniHud._metric(
                 snapshot,
                 (
@@ -319,13 +329,13 @@ if PYSIDE6_AVAILABLE:
                     "thermal.cpu.package_temp",
                 ),
             )
-            if self._last_temp is not None:
-                badge = f"{self._last_temp:.0f}°"
-            elif self._last_cpu is not None:
-                badge = f"{self._last_cpu:.0f}"
-            else:
-                badge = "—"
-            self.tray_icon.setIcon(self._render_icon(badge))
+            menu_bar_metrics = self._format_menu_bar_metrics(
+                self._last_cpu,
+                self._last_ram,
+                self._last_gpu,
+                self._last_temp,
+            )
+            self.tray_icon.setIcon(self._render_icon(menu_bar_metrics))
             cpu_text = (
                 f"CPU {self._last_cpu:.0f}%"
                 if self._last_cpu is not None
@@ -336,7 +346,19 @@ if PYSIDE6_AVAILABLE:
                 if self._last_temp is not None
                 else "Temp N/A"
             )
-            self.tray_icon.setToolTip(f"PC Diagnostic — {cpu_text} • {temp_text}")
+            ram_text = (
+                f"RAM {self._last_ram:.0f}%"
+                if self._last_ram is not None
+                else "RAM N/A"
+            )
+            gpu_text = (
+                f"GPU {self._last_gpu:.0f}%"
+                if self._last_gpu is not None
+                else "GPU N/A"
+            )
+            self.tray_icon.setToolTip(
+                f"PC Diagnostic — {cpu_text} • {ram_text} • {gpu_text} • {temp_text}"
+            )
 
         def _on_alert(self, incident: Incident) -> None:
             state = getattr(incident.state, "value", str(incident.state))
@@ -351,22 +373,41 @@ if PYSIDE6_AVAILABLE:
             )
 
         @staticmethod
+        def _format_menu_bar_metrics(
+            cpu: float | None,
+            ram: float | None,
+            gpu: float | None,
+            temp: float | None,
+        ) -> str:
+            def percent(label: str, value: float | None) -> str:
+                return f"{label} {value:.0f}%" if value is not None else f"{label} N/A"
+
+            temperature = f"TEMP {temp:.0f}°" if temp is not None else "TEMP N/A"
+            return "   ".join(
+                (
+                    percent("CPU", cpu),
+                    percent("RAM", ram),
+                    percent("GPU", gpu),
+                    temperature,
+                )
+            )
+
+        @staticmethod
         def _render_icon(text: str) -> QIcon:
-            pixmap = QPixmap(64, 64)
+            font_size = 20
+            font = QFont()
+            font.setBold(True)
+            font.setPixelSize(font_size)
+            width = QFontMetrics(font).horizontalAdvance(text) + 20
+
+            pixmap = QPixmap(width, 44)
             pixmap.fill(Qt.GlobalColor.transparent)
+            pixmap.setDevicePixelRatio(2.0)
             painter = QPainter(pixmap)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setBrush(QColor("#101826"))
-            painter.setPen(QColor("#60A5FA"))
-            painter.drawRoundedRect(2, 2, 60, 60, 13, 13)
-            font = painter.font()
-            font.setBold(True)
-            font.setPixelSize(19 if len(text) <= 3 else 15)
             painter.setFont(font)
             painter.setPen(QColor("#ECEEF1"))
-            painter.drawText(
-                pixmap.rect(), Qt.AlignmentFlag.AlignCenter, text[:4]
-            )
+            painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, text)
             painter.end()
             return QIcon(pixmap)
 

@@ -8,7 +8,7 @@ from pc_diagnostic.alerts.models import AlertRule, Incident, IncidentState
 from pc_diagnostic.cache import RollingCache
 from pc_diagnostic.gui.app import MainWindow
 from pc_diagnostic.gui.bridge import PYSIDE6_AVAILABLE, TelemetryBridge
-from pc_diagnostic.gui.tray import MiniHud
+from pc_diagnostic.gui.tray import MiniHud, TrayManager
 from pc_diagnostic.models import MetricReading, MetricUnit, Snapshot
 
 pytestmark = pytest.mark.skipif(not PYSIDE6_AVAILABLE, reason="PySide6 not installed")
@@ -85,6 +85,20 @@ def test_mini_hud_minimize_control(
     assert minimized == [True]
     assert hud.minimize_button.toolTip() == "Minimize mini HUD"
     assert hud.minimize_button.accessibleName() == "Minimize mini HUD"
+
+
+def test_menu_bar_metrics_are_complete_and_transparent() -> None:
+    text = TrayManager._format_menu_bar_metrics(9.0, 88.0, None, 36.0)
+    icon = TrayManager._render_icon(text)
+    image = icon.pixmap(220, 44).toImage()
+
+    assert text == "CPU 9%   RAM 88%   GPU N/A   TEMP 36°"
+    assert image.pixelColor(0, 0).alpha() == 0
+    assert any(
+        image.pixelColor(x, y).alpha() > 0
+        for y in range(image.height())
+        for x in range(image.width())
+    )
 
 
 def test_tray_menu_actions_and_diagnosis_route(
