@@ -223,10 +223,18 @@ if PYSIDE6_AVAILABLE:
             self._last_temp: float | None = None
             self.mini_hud = MiniHud(bridge)
 
-            self.tray_icon = QSystemTrayIcon(
-                self._render_icon("CPU N/A   RAM N/A   GPU N/A   TEMP N/A"), self
-            )
-            self.tray_icon.setToolTip("PC Diagnostic — waiting for telemetry")
+            labels = ("CPU", "RAM", "GPU", "TEMP")
+            created_icons = {
+                label: QSystemTrayIcon(
+                    self._render_metric_icon(label, "N/A"),
+                    self,
+                )
+                for label in reversed(labels)
+            }
+            self.metric_tray_icons = {
+                label: created_icons[label] for label in labels
+            }
+            self.tray_icon = self.metric_tray_icons["CPU"]
             self.menu = QMenu(main_window)
             self.open_action = QAction("Open Dashboard", self)
             self.hud_action = QAction("Toggle Mini HUD", self)
@@ -237,13 +245,15 @@ if PYSIDE6_AVAILABLE:
             self.menu.addAction(self.diagnose_action)
             self.menu.addSeparator()
             self.menu.addAction(self.quit_action)
-            self.tray_icon.setContextMenu(self.menu)
+            for label, icon in self.metric_tray_icons.items():
+                icon.setContextMenu(self.menu)
+                icon.setToolTip(f"PC Diagnostic — {label} waiting for telemetry")
+                icon.activated.connect(self._on_activated)
 
             self.open_action.triggered.connect(self.open_dashboard)
             self.hud_action.triggered.connect(self.toggle_mini_hud)
             self.diagnose_action.triggered.connect(self.run_diagnosis)
             self.quit_action.triggered.connect(self.quit_application)
-            self.tray_icon.activated.connect(self._on_activated)
             self.bridge.snapshot_updated.connect(self._on_snapshot)
             self.bridge.alert_triggered.connect(self._on_alert)
 
@@ -256,7 +266,8 @@ if PYSIDE6_AVAILABLE:
                 logger.info("No system tray is available; tray mode is disabled")
                 return False
             self.main_window.installEventFilter(self)
-            self.tray_icon.show()
+            for icon in self.metric_tray_icons.values():
+                icon.show()
             return True
 
         def eventFilter(  # noqa: N802
@@ -301,7 +312,8 @@ if PYSIDE6_AVAILABLE:
         def quit_application(self) -> None:
             self._quitting = True
             self.mini_hud.close()
-            self.tray_icon.hide()
+            for icon in self.metric_tray_icons.values():
+                icon.hide()
             self.main_window.close()
             app = QApplication.instance()
             if app is not None:
@@ -329,36 +341,32 @@ if PYSIDE6_AVAILABLE:
                     "thermal.cpu.package_temp",
                 ),
             )
-            menu_bar_metrics = self._format_menu_bar_metrics(
-                self._last_cpu,
-                self._last_ram,
-                self._last_gpu,
-                self._last_temp,
-            )
-            self.tray_icon.setIcon(self._render_icon(menu_bar_metrics))
-            cpu_text = (
-                f"CPU {self._last_cpu:.0f}%"
-                if self._last_cpu is not None
-                else "CPU N/A"
-            )
-            temp_text = (
-                f"Temp {self._last_temp:.0f}°C"
-                if self._last_temp is not None
-                else "Temp N/A"
-            )
-            ram_text = (
-                f"RAM {self._last_ram:.0f}%"
-                if self._last_ram is not None
-                else "RAM N/A"
-            )
-            gpu_text = (
-                f"GPU {self._last_gpu:.0f}%"
-                if self._last_gpu is not None
-                else "GPU N/A"
-            )
-            self.tray_icon.setToolTip(
-                f"PC Diagnostic — {cpu_text} • {ram_text} • {gpu_text} • {temp_text}"
-            )
+            values = {
+                "CPU": (
+                    f"{self._last_cpu:.0f}%"
+                    if self._last_cpu is not None
+                    else "N/A"
+                ),
+                "RAM": (
+                    f"{self._last_ram:.0f}%"
+                    if self._last_ram is not None
+                    else "N/A"
+                ),
+                "GPU": (
+                    f"{self._last_gpu:.0f}%"
+                    if self._last_gpu is not None
+                    else "N/A"
+                ),
+                "TEMP": (
+                    f"{self._last_temp:.0f}°"
+                    if self._last_temp is not None
+                    else "N/A"
+                ),
+            }
+            for label, value in values.items():
+                icon = self.metric_tray_icons[label]
+                icon.setIcon(self._render_metric_icon(label, value))
+                icon.setToolTip(f"PC Diagnostic — {label} {value}")
 
         def _on_alert(self, incident: Incident) -> None:
             state = getattr(incident.state, "value", str(incident.state))
@@ -373,41 +381,47 @@ if PYSIDE6_AVAILABLE:
             )
 
         @staticmethod
-        def _format_menu_bar_metrics(
-            cpu: float | None,
-            ram: float | None,
-            gpu: float | None,
-            temp: float | None,
-        ) -> str:
-            def percent(label: str, value: float | None) -> str:
-                return f"{label} {value:.0f}%" if value is not None else f"{label} N/A"
-
-            temperature = f"TEMP {temp:.0f}°" if temp is not None else "TEMP N/A"
-            return "   ".join(
-                (
-                    percent("CPU", cpu),
-                    percent("RAM", ram),
-                    percent("GPU", gpu),
-                    temperature,
-                )
-            )
-
-        @staticmethod
-        def _render_icon(text: str) -> QIcon:
-            font_size = 20
-            font = QFont()
-            font.setBold(True)
-            font.setPixelSize(font_size)
-            width = QFontMetrics(font).horizontalAdvance(text) + 20
-
-            pixmap = QPixmap(width, 44)
+        def _render_metric_icon(label: str, value: str) -> QIcon:
+            pixmap = QPixmap(48, 44)
             pixmap.fill(Qt.GlobalColor.transparent)
             pixmap.setDevicePixelRatio(2.0)
             painter = QPainter(pixmap)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setFont(font)
             painter.setPen(QColor("#ECEEF1"))
-            painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, text)
+
+            label_font = QFont()
+            label_font.setBold(True)
+            label_size = 8
+            label_font.setPixelSize(label_size)
+            while (
+                QFontMetrics(label_font).horizontalAdvance(label) > 21
+                and label_size > 7
+            ):
+                label_size -= 1
+                label_font.setPixelSize(label_size)
+            painter.setFont(label_font)
+            painter.drawText(
+                QRectF(0.0, 0.0, 24.0, 9.0),
+                Qt.AlignmentFlag.AlignCenter,
+                label,
+            )
+
+            value_font = QFont()
+            value_font.setBold(True)
+            font_size = 11
+            value_font.setPixelSize(font_size)
+            while (
+                QFontMetrics(value_font).horizontalAdvance(value) > 21
+                and font_size > 7
+            ):
+                font_size -= 1
+                value_font.setPixelSize(font_size)
+            painter.setFont(value_font)
+            painter.drawText(
+                QRectF(0.0, 8.0, 24.0, 14.0),
+                Qt.AlignmentFlag.AlignCenter,
+                value,
+            )
             painter.end()
             return QIcon(pixmap)
 

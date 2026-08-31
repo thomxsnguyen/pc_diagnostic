@@ -87,12 +87,10 @@ def test_mini_hud_minimize_control(
     assert hud.minimize_button.accessibleName() == "Minimize mini HUD"
 
 
-def test_menu_bar_metrics_are_complete_and_transparent() -> None:
-    text = TrayManager._format_menu_bar_metrics(9.0, 88.0, None, 36.0)
-    icon = TrayManager._render_icon(text)
-    image = icon.pixmap(220, 44).toImage()
+def test_menu_bar_metric_tab_is_readable_and_transparent() -> None:
+    icon = TrayManager._render_metric_icon("RAM", "88%")
+    image = icon.pixmap(48, 44).toImage()
 
-    assert text == "CPU 9%   RAM 88%   GPU N/A   TEMP 36°"
     assert image.pixelColor(0, 0).alpha() == 0
     assert any(
         image.pixelColor(x, y).alpha() > 0
@@ -108,6 +106,12 @@ def test_tray_menu_actions_and_diagnosis_route(
     window = MainWindow(bridge)
     qtbot.addWidget(window)
     manager = window.tray_manager
+    assert tuple(manager.metric_tray_icons) == ("CPU", "RAM", "GPU", "TEMP")
+    manager._on_snapshot(_snapshot())
+    assert manager.metric_tray_icons["CPU"].toolTip().endswith("CPU 42%")
+    assert manager.metric_tray_icons["RAM"].toolTip().endswith("RAM 61%")
+    assert manager.metric_tray_icons["GPU"].toolTip().endswith("GPU N/A")
+    assert manager.metric_tray_icons["TEMP"].toolTip().endswith("TEMP 73°")
     actions = [action.text() for action in manager.menu.actions() if action.text()]
     assert actions == [
         "Open Dashboard",
