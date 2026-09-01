@@ -1,6 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 import os
+import platform
 
 from PyInstaller.utils.hooks import (
     collect_data_files,
@@ -9,6 +10,7 @@ from PyInstaller.utils.hooks import (
 )
 
 block_cipher = None
+is_macos = platform.system() == 'Darwin'
 
 pyqtgraph_datas = collect_data_files(
     'pyqtgraph', includes=['colors/maps/*.csv', 'icons/**']
@@ -55,9 +57,9 @@ pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.zipfiles,
-    a.datas,
+    [] if is_macos else a.binaries,
+    [] if is_macos else a.zipfiles,
+    [] if is_macos else a.datas,
     [],
     name='pc_diagnostic',
     debug=False,
@@ -72,4 +74,27 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    exclude_binaries=is_macos,
 )
+
+# A one-file executable uses a bootloader parent and an application child. When
+# that executable is placed inside a macOS .app, Launch Services can represent
+# both processes in the Dock. Keep Windows standalone, but use a one-directory
+# payload for the macOS bundle so it has a single application identity.
+if is_macos:
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.zipfiles,
+        a.datas,
+        strip=False,
+        upx=True,
+        upx_exclude=[],
+        name='pc_diagnostic',
+    )
+    app = BUNDLE(
+        coll,
+        name='PC Diagnostic.app',
+        icon=None,
+        bundle_identifier='com.diagnostic.pc-diagnostic',
+    )

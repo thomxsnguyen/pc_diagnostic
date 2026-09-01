@@ -95,22 +95,17 @@ def create_app_icon(resources_dir: Path, work_dir: Path) -> Path:
 
 def create_app_bundle(project_dir: Path) -> Path:
     dist_dir = project_dir / "dist"
-    source_binary = dist_dir / "pc_diagnostic"
-    if not source_binary.is_file():
+    app_dir = dist_dir / f"{APP_NAME}.app"
+    destination = app_dir / "Contents" / "MacOS" / "pc_diagnostic"
+    if not destination.is_file():
         raise FileNotFoundError(
-            "dist/pc_diagnostic was not found; run build_binaries.py first"
+            f"dist/{APP_NAME}.app was not found; "
+            "run build_binaries.py on macOS first"
         )
 
-    app_dir = dist_dir / f"{APP_NAME}.app"
-    if app_dir.exists():
-        shutil.rmtree(app_dir)
-    macos_dir = app_dir / "Contents" / "MacOS"
     resources_dir = app_dir / "Contents" / "Resources"
-    macos_dir.mkdir(parents=True)
-    resources_dir.mkdir(parents=True)
+    resources_dir.mkdir(parents=True, exist_ok=True)
 
-    destination = macos_dir / "pc_diagnostic"
-    shutil.copy2(source_binary, destination)
     destination.chmod(0o755)
     with (app_dir / "Contents" / "Info.plist").open("wb") as plist_file:
         plistlib.dump(app_plist(), plist_file, fmt=plistlib.FMT_XML)

@@ -1,8 +1,10 @@
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from importlib.util import find_spec
+from pathlib import Path
 
 
 def compile_mac_helper() -> None:
@@ -116,6 +118,16 @@ def build_pyinstaller_binary() -> None:
     current_dir = os.path.dirname(os.path.abspath(__file__))
     spec_path = os.path.join(current_dir, "pc_diagnostic.spec")
 
+    if platform.system() == "Darwin":
+        mac_distribution = Path(current_dir) / "dist" / "pc_diagnostic"
+        if mac_distribution.is_dir():
+            shutil.rmtree(mac_distribution)
+        elif mac_distribution.exists():
+            mac_distribution.unlink()
+        mac_app = Path(current_dir) / "dist" / "PC Diagnostic.app"
+        if mac_app.exists():
+            shutil.rmtree(mac_app)
+
     print(f"[INFO] Launching PyInstaller build with spec: {spec_path}")
     build_cmd = [sys.executable, "-m", "PyInstaller", "--clean", spec_path]
     build_env = os.environ.copy()
@@ -132,10 +144,19 @@ def build_pyinstaller_binary() -> None:
 def verify_build_output() -> None:
     """Verify that the packaged binary has been generated inside the dist folder."""
     current_dir = os.path.dirname(os.path.abspath(__file__))
-    executable_name = (
-        "pc_diagnostic.exe" if platform.system() == "Windows" else "pc_diagnostic"
-    )
-    target_path = os.path.join(current_dir, "dist", executable_name)
+    if platform.system() == "Windows":
+        target_path = os.path.join(current_dir, "dist", "pc_diagnostic.exe")
+    elif platform.system() == "Darwin":
+        target_path = os.path.join(
+            current_dir,
+            "dist",
+            "PC Diagnostic.app",
+            "Contents",
+            "MacOS",
+            "pc_diagnostic",
+        )
+    else:
+        target_path = os.path.join(current_dir, "dist", "pc_diagnostic")
 
     if os.path.exists(target_path):
         print(
@@ -164,8 +185,18 @@ if __name__ == "__main__":
     build_pyinstaller_binary()
 
     # 4. Code-sign the final application bundle (macOS specific)
-    executable_name = "pc_diagnostic"
-    exe_path = os.path.join(current_dir, "dist", executable_name)
+    exe_path = (
+        os.path.join(
+            current_dir,
+            "dist",
+            "PC Diagnostic.app",
+            "Contents",
+            "MacOS",
+            "pc_diagnostic",
+        )
+        if platform.system() == "Darwin"
+        else os.path.join(current_dir, "dist", "pc_diagnostic")
+    )
     sign_binary(exe_path, "Main Application Bundle")
 
     # 5. Verify build output

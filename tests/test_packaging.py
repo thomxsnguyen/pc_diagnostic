@@ -42,6 +42,15 @@ def test_pyinstaller_collects_native_keyring_backends() -> None:
     assert "keyring_datas" in spec
 
 
+def test_macos_build_uses_a_single_identity_onedir_payload() -> None:
+    spec = (PROJECT_ROOT / "pc_diagnostic.spec").read_text(encoding="utf-8")
+
+    assert "exclude_binaries=is_macos" in spec
+    assert "if is_macos:" in spec
+    assert "coll = COLLECT(" in spec
+    assert "app = BUNDLE(" in spec
+
+
 def test_development_environment_file_remains_ignored() -> None:
     ignored_entries = (PROJECT_ROOT / ".gitignore").read_text(
         encoding="utf-8"
