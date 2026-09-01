@@ -493,3 +493,47 @@
 2026-08-30 21:22:55,127 [INFO] pc_diagnostic.collector: Stopping collector thread...
 2026-08-30 21:22:55,128 [INFO] pc_diagnostic.collector: Collector thread stopped.
 2026-08-30 21:22:55,128 [INFO] pc_diagnostic: PC Diagnostic stopped.
+2026-08-31 18:49:34,915 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-31 18:49:34,922 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-31 18:49:34,922 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-31 18:51:21,301 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:21,304 [INFO] openai._base_client: Retrying request to /chat/completions in 0.475715 seconds
+2026-08-31 18:51:22,439 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:22,440 [INFO] openai._base_client: Retrying request to /chat/completions in 0.792468 seconds
+2026-08-31 18:51:23,837 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:23,839 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:23,839 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:23,848 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:23,976 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:23,976 [INFO] openai._base_client: Retrying request to /chat/completions in 0.399765 seconds
+2026-08-31 18:51:24,974 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:24,974 [INFO] openai._base_client: Retrying request to /chat/completions in 0.858715 seconds
+2026-08-31 18:51:25,976 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:25,977 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:25,978 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:25,979 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:26,741 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:26,742 [INFO] openai._base_client: Retrying request to /chat/completions in 0.396032 seconds
+2026-08-31 18:51:27,959 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:27,960 [INFO] openai._base_client: Retrying request to /chat/completions in 0.981110 seconds
+2026-08-31 18:51:29,105 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 429 Too Many Requests"
+2026-08-31 18:51:29,106 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:29,107 [ERROR] root: OpenAI API call failed: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:29,108 [ERROR] crewai.flow.runtime: Error executing listener call_llm_and_parse: Error code: 429 - {'error': {'message': 'You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.', 'type': 'insufficient_quota', 'param': None, 'code': 'credit_balance_exhausted'}}
+2026-08-31 18:51:29,115 [WARNING] pc_diagnostic.diagnostics.crew: CrewAI execution failed; falling back to local analysis
+2026-08-31 18:59:12,944 [INFO] pc_diagnostic.collector: Stopping collector thread...
+2026-08-31 18:59:12,946 [INFO] pc_diagnostic.collector: Collector thread stopped.
+2026-08-31 18:59:12,946 [INFO] pc_diagnostic: PC Diagnostic stopped.
+2026-08-31 18:59:22,694 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-31 18:59:22,699 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-31 18:59:22,699 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-31 19:00:45,268 [INFO] pc_diagnostic: Initializing PC Diagnostic...
+2026-08-31 19:00:45,272 [INFO] pc_diagnostic: Registered providers: ['psutil', 'smc']
+2026-08-31 19:00:45,274 [INFO] pc_diagnostic.collector: Collector thread started.
+2026-08-31 19:00:45,326 [INFO] pc_diagnostic.gui.app: PC Diagnostic is already running; activated existing window
+2026-08-31 19:00:45,326 [INFO] pc_diagnostic.collector: Stopping collector thread...
+2026-08-31 19:00:45,411 [INFO] pc_diagnostic.collector: Collector thread stopped.
+2026-08-31 19:00:45,411 [INFO] pc_diagnostic: PC Diagnostic stopped.
+2026-08-31 19:02:31,237 [INFO] pc_diagnostic.collector: Stopping collector thread...
+2026-08-31 19:02:31,237 [INFO] pc_diagnostic.collector: Collector thread stopped.
+2026-08-31 19:02:31,237 [INFO] pc_diagnostic: PC Diagnostic stopped.

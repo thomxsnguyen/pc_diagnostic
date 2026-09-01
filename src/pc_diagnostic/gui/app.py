@@ -6,6 +6,10 @@ from typing import TYPE_CHECKING, Any, cast
 
 from pc_diagnostic.credentials import CredentialService
 from pc_diagnostic.gui.bridge import PYSIDE6_AVAILABLE, TelemetryBridge
+from pc_diagnostic.gui.single_instance import (
+    SingleInstanceGuard,
+    application_instance_key,
+)
 from pc_diagnostic.gui.theme import ThemeManager, ThemeMode
 from pc_diagnostic.gui.tray import TrayManager
 from pc_diagnostic.gui.views import (
@@ -246,9 +250,15 @@ def run_gui(
     app = cast(QApplication | None, QApplication.instance()) or QApplication(sys.argv)
     app.setApplicationName("PC Diagnostic")
 
+    instance_guard = SingleInstanceGuard(application_instance_key())
+    if not instance_guard.acquire():
+        logger.info("PC Diagnostic is already running; activated existing window")
+        return 0
+
     theme_manager = ThemeManager(theme_mode)
     bridge = TelemetryBridge(cache, dispatcher)
     window = MainWindow(bridge, theme_manager)
+    instance_guard.activation_requested.connect(window.tray_manager.open_dashboard)
 
     bridge.start(interval_ms=max(100, int(refresh_rate * 1000)))
     tray_started = window.tray_manager.start()
@@ -259,3 +269,4 @@ def run_gui(
         return app.exec()
     finally:
         bridge.stop()
+        instance_guard.close()
