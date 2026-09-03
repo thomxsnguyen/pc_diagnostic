@@ -59,14 +59,22 @@ ANTHROPIC_API_KEY="your-anthropic-api-key"
 
 ## Usage
 
-### Interactive Terminal Dashboard (Default)
+### Default startup mode
 
-Launch the full-screen terminal dashboard:
+If a graphical desktop is available and `PySide6` is installed, the app starts in the desktop GUI by default.
 
 ```bash
 python -m pc_diagnostic.main
+```
+
+### Interactive Terminal Dashboard
+
+Run the Rich terminal dashboard explicitly:
+
+```bash
+python -m pc_diagnostic.main --tui
 # or with custom refresh rate (e.g. 0.5s):
-python -m pc_diagnostic.main --refresh-rate 0.5
+python -m pc_diagnostic.main --tui --refresh-rate 0.5
 ```
 
 #### Keyboard Controls
@@ -75,6 +83,14 @@ python -m pc_diagnostic.main --refresh-rate 0.5
 | `q` | Quit the dashboard |
 | `d` | Run on-demand AI system diagnosis overlay |
 | Any key | Close diagnosis report overlay |
+
+### Desktop GUI Mode
+
+Force the desktop GUI version:
+
+```bash
+python -m pc_diagnostic.main --gui
+```
 
 ### Log / Headless Mode
 
@@ -89,16 +105,21 @@ python -m pc_diagnostic.main --log
 ## CLI Options
 
 ```text
-usage: main.py [-h] [--log] [--refresh-rate REFRESH_RATE]
+usage: main.py [-h] [--gui] [--tui | --cli] [--log | --no-dashboard]
+               [--theme {oled_stealth,clean_light}] [--refresh-rate REFRESH_RATE]
 
-A cross-platform PC monitoring and AI-diagnostic tool
+A cross-platform PC telemetry monitor and AI-diagnostic tool
 
 options:
   -h, --help            show this help message and exit
+  --gui                 Run desktop GUI application (default if display is available)
+  --tui, --cli          Run interactive terminal dashboard (Rich TUI)
   --log, --no-dashboard
-                        Run in log-only stdout fallback mode (no TUI dashboard)
+                        Run in headless stdout log fallback mode
+  --theme {oled_stealth,clean_light}
+                        GUI color theme (default: oled_stealth)
   --refresh-rate REFRESH_RATE
-                        TUI dashboard refresh rate in seconds (default: 1.0)
+                        Dashboard refresh rate in seconds (default: 1.0)
 ```
 
 ---
