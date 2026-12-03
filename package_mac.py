@@ -129,7 +129,11 @@ def create_dmg(project_dir: Path, app_dir: Path) -> Path:
         output.unlink()
     with tempfile.TemporaryDirectory(prefix="pc-diagnostic-dmg-") as temp_dir:
         staging = Path(temp_dir)
-        shutil.copytree(app_dir, staging / app_dir.name)
+        staged_app = staging / app_dir.name
+        shutil.copytree(app_dir, staged_app, symlinks=True)
+        subprocess.run(
+            ["codesign", "--verify", "--deep", "--strict", str(staged_app)], check=True
+        )
         subprocess.run(
             [
                 create_dmg_tool,

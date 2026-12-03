@@ -5,6 +5,7 @@ import subprocess
 import sys
 from typing import ClassVar
 
+from pc_diagnostic.credentials import helper_environment
 from pc_diagnostic.models import MetricReading, MetricUnit
 from pc_diagnostic.providers.base import Provider
 
@@ -72,6 +73,7 @@ class SmcProvider(Provider):
         try:
             subprocess.run(
                 cmd,
+                env=helper_environment(),
                 capture_output=True,
                 check=True,
                 timeout=5.0,
@@ -92,6 +94,7 @@ class SmcProvider(Provider):
             # Query native compiled C helper
             res = subprocess.run(
                 [BINARY_PATH],
+                env=helper_environment(),
                 capture_output=True,
                 text=True,
                 timeout=1.0,

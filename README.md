@@ -4,6 +4,12 @@ A cross-platform PC telemetry monitor and AI-driven troubleshooting tool that tr
 
 ---
 
+## Desktop walkthrough
+
+See live CPU and process readings, a controlled high-CPU alert, the local diagnostic report and its exported PDF. Process names and IDs are anonymized in the recording. [Watch the walkthrough](docs/demo/walkthrough.gif).
+
+The macOS installer is currently a local review build. Public download, clean-machine installation and end-to-end Windows validation are pending. [Delivery evidence](docs/delivery/checklist.md).
+
 ## Key Features
 
 - **Real-Time Telemetry Dashboard:** Multi-panel Rich terminal UI displaying overall and per-core CPU load, memory utilization, disk I/O, network bandwidth, and ranked process tables.
@@ -153,22 +159,9 @@ python package_mac.py
 
 ---
 
-## Documentation Index
+## Documentation
 
-Comprehensive technical documentation is maintained in the [`docs/`](docs/) directory:
-
-- [System Architecture](docs/architecture.md) — Layered design, contracts, data flow, and threading model.
-- [Data Model Specification](docs/data_model.md) — `MetricReading`, `Snapshot`, `CacheHealth`, and metric tagging conventions.
-- [Collector & Rolling Cache](docs/collector_and_cache.md) — Collector lifecycle, thread safety, and ring-buffer mechanics.
-- [Hardware Providers](docs/providers.md) — Cross-platform psutil, Windows LHM, and macOS SMC provider guides.
-- [Terminal Dashboard](docs/dashboard.md) — Rich TUI layout panels, sparklines, and key bindings.
-- [Alerting Subsystem](docs/alerting.md) — Alert rules, incident state machine, debounce, hysteresis, and dispatching.
-- [AI Diagnostics Engine](docs/diagnostics.md) — CrewAI integration, local fallback analyzer, and evidence schema.
-- [Build & Packaging](docs/build_and_packaging.md) — PyInstaller pipelines, C helper auto-compilation, and macOS signing.
-- [Configuration & Environment](docs/configuration.md) — Single source of truth for env vars, logs, and alert thresholds.
-- [Sensor Permissions & Troubleshooting](docs/troubleshooting.md) — Resolves hardware sensor quirks (macOS/Windows) and fallbacks.
-- [Desktop UI Architecture](docs/ui_architecture.md) — Architectural design for transitioning to a Desktop GUI application.
-- [UI Implementation Plan](docs/implementation/ui_implementation_plan.md) — Phased engineering plan for the GUI software.
+Start with the [documentation index](docs/README.md) for setup guides, architecture notes, release checks and project plans.
 
 ---
 

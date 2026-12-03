@@ -30,7 +30,11 @@ exercises_sandbox.py
 # Artifacts/Documentation
 phase0_technical_design.txt
 pc_diagnostic_project_plan.md.pdf
-docs/secure_ai_credentials_plan.md
+docs/plans/secure_ai_credentials_plan.md
 
 # Native compiled helpers
 src/pc_diagnostic/providers/smc_helper
+
+# Local diagnostic telemetry
+pc_diagnostic.log
+pc_diagnostic_alerts.log

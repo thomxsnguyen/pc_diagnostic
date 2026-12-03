@@ -127,7 +127,7 @@ def build_evidence_packet(
     active_incidents = []
     for incident in incidents:
         state = getattr(incident.state, "value", str(incident.state))
-        if state == "NORMAL":
+        if state != "FIRING":
             continue
         active_incidents.append(
             {
@@ -303,6 +303,14 @@ class DiagnosticsView(QWidget):
         self.run_button.clicked.connect(self.start_diagnosis)
         header_layout.addWidget(self.run_button)
         layout.addWidget(header)
+
+        disclosure = QLabel(
+            "With a configured AI key, running a diagnosis sends CPU and RAM readings, "
+            "available temperatures and fan speed, alerts, and top process names, IDs "
+            "and usage to the selected provider."
+        )
+        disclosure.setWordWrap(True)
+        layout.addWidget(disclosure)
 
         self.progress_bar = QProgressBar(self)
         self.progress_bar.setObjectName("studio_progress")

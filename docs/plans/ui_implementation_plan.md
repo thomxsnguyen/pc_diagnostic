@@ -1,6 +1,6 @@
 # UI Implementation Plan — PC Diagnostic Desktop Application
 
-This document outlines the engineering implementation plan for transforming **PC Diagnostic** from a terminal-based interface into a cross-platform desktop hardware monitor and AI diagnostic application, based on the specifications in [docs/ui_architecture.md](../ui_architecture.md).
+This document outlines the engineering implementation plan for transforming **PC Diagnostic** from a terminal-based interface into a cross-platform desktop hardware monitor and AI diagnostic application, based on the specifications in [docs/architecture/ui_architecture.md](../architecture/ui_architecture.md).
 
 ---
 

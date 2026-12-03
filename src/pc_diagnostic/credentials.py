@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -65,6 +66,15 @@ PROVIDER_CREDENTIALS: dict[AIProvider, ProviderCredentialConfig] = {
 }
 
 
+def helper_environment() -> dict[str, str]:
+    """Keep AI credentials out of hardware and notification subprocesses."""
+    excluded = {config.environment_variable for config in PROVIDER_CREDENTIALS.values()}
+    excluded.add("GOOGLE_API_KEY")  # Gemini SDK alias
+    return {
+        key: value for key, value in os.environ.items() if key.upper() not in excluded
+    }
+
+
 @dataclass(frozen=True)
 class ProviderValidationConfig:
     """Prompt-free endpoint configuration for provider authentication tests."""
@@ -80,10 +90,7 @@ PROVIDER_VALIDATION: dict[AIProvider, ProviderValidationConfig] = {
         token_header="Authorization",
     ),
     AIProvider.GEMINI: ProviderValidationConfig(
-        url=(
-            "https://generativelanguage.googleapis.com/v1beta/models"
-            "?pageSize=1"
-        ),
+        url=("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1"),
         token_header="x-goog-api-key",
     ),
     AIProvider.ANTHROPIC: ProviderValidationConfig(
@@ -135,9 +142,7 @@ class CredentialService:
         validation_transport: ValidationTransport | None = None,
     ) -> None:
         self._backend = backend or keyring
-        self._validation_transport = (
-            validation_transport or _send_validation_request
-        )
+        self._validation_transport = validation_transport or _send_validation_request
 
     def save_token(self, provider: AIProvider, token: str) -> None:
         """Save or replace a provider token in secure storage."""

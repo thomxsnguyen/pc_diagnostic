@@ -47,7 +47,7 @@ def sign_binary(target_path: str, description: str) -> None:
     if platform.system() != "Darwin":
         return
     if not os.path.exists(target_path):
-        return
+        raise FileNotFoundError(target_path)
 
     # Determine signature identity: default to ad-hoc "-" if not specified
     identity = os.environ.get("CODESIGN_IDENTITY", "-")
@@ -97,11 +97,8 @@ def sign_binary(target_path: str, description: str) -> None:
             target_path,
         ]
 
-    try:
-        subprocess.run(sign_cmd, check=True)
-        print(f"[SUCCESS] Signed {description} at {target_path}")
-    except Exception as e:
-        print(f"[WARNING] Failed to sign {description}: {e}")
+    subprocess.run(sign_cmd, check=True)
+    print(f"[SUCCESS] Signed {description} at {target_path}")
 
 
 def build_pyinstaller_binary() -> None:
@@ -159,6 +156,9 @@ def verify_build_output() -> None:
         target_path = os.path.join(current_dir, "dist", "pc_diagnostic")
 
     if os.path.exists(target_path):
+        if platform.system() == "Darwin":
+            # Import the frozen entry point to catch missing runtime data.
+            subprocess.run([target_path, "--help"], check=True, timeout=60)
         print(
             "[SUCCESS] Standalone PC Diagnostic binary compiled "
             f"successfully: {target_path}"

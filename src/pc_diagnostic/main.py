@@ -138,7 +138,7 @@ def main() -> None:
     args = parser.parse_args()
 
     # Determine execution mode
-    is_tty = sys.stdout.isatty()
+    is_tty = sys.stdout is not None and sys.stdout.isatty()
     is_frozen = bool(getattr(sys, "frozen", False))
     run_in_log_mode, _run_in_tui_mode, run_in_gui_mode = (
         _resolve_execution_modes(

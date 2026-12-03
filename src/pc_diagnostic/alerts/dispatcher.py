@@ -5,6 +5,7 @@ import time
 from threading import Lock
 
 from pc_diagnostic.alerts.models import Incident, IncidentState
+from pc_diagnostic.credentials import helper_environment
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +67,13 @@ class AlertDispatcher:
                     "-e",
                     f'display notification "{msg}" with title "{title}"',
                 ]
-                subprocess.run(cmd, capture_output=True, check=True, timeout=1.0)
+                subprocess.run(
+                    cmd,
+                    env=helper_environment(),
+                    capture_output=True,
+                    check=True,
+                    timeout=1.0,
+                )
             elif sys.platform == "win32":
                 # PowerShell notification balloons call
                 ps_script = (
@@ -81,6 +88,7 @@ class AlertDispatcher:
                 )
                 subprocess.run(
                     ["powershell", "-NoProfile", "-Command", ps_script],
+                    env=helper_environment(),
                     capture_output=True,
                     check=True,
                     timeout=1.0,

@@ -1,7 +1,5 @@
 import logging
 import os
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -20,9 +18,10 @@ class CredentialTokenResolver(Protocol):
 
     def get_token(self, provider: AIProvider) -> str | None: ...
 
+
 # Try to import CrewAI components for AI diagnostics
 try:
-    from crewai import Agent, Crew, Process, Task
+    from crewai import LLM, Agent, Crew, Process, Task
 
     CREWAI_AVAILABLE = True
 except ImportError:
@@ -50,9 +49,9 @@ class LocalDiagnosticAnalyzer:
             if top_cpu_procs:
                 top_p = top_cpu_procs[0]
                 recommendations.append(
-                    f"Runaway process suspected: '{top_p['name']}' "
+                    f"Highest sampled CPU usage: '{top_p['name']}' "
                     f"(PID {top_p['pid']}) is using {top_p['cpu']:.1f}% CPU. "
-                    "Consider terminating it."
+                    "Check whether this work is expected and compare another sample."
                 )
             else:
                 recommendations.append(
@@ -67,9 +66,9 @@ class LocalDiagnosticAnalyzer:
             if top_mem_procs:
                 top_m = top_mem_procs[0]
                 recommendations.append(
-                    f"Memory pressure detected: '{top_m['name']}' "
+                    f"Largest sampled memory consumer: '{top_m['name']}' "
                     f"(PID {top_m['pid']}) is using {top_m['mem_str']} RAM. "
-                    "Close heavy applications."
+                    "Check whether its memory use persists after the workload ends."
                 )
             else:
                 recommendations.append(
@@ -93,7 +92,7 @@ class LocalDiagnosticAnalyzer:
             for inc in active_incidents:
                 issues.append(
                     f"**Active Alert ({inc['rule_id']})**: "
-                    "Firing since CPU/RAM threshold was breached."
+                    "The monitor reports that this rule is firing."
                 )
                 recommendations.append(
                     "Investigate incident alert rule: "
@@ -102,15 +101,20 @@ class LocalDiagnosticAnalyzer:
 
         # Summary Status
         status = "HEALTHY"
-        if len(issues) >= 2:
+        # A firing rule can confirm a condition already visible in this snapshot.
+        confirmed = {"high_cpu": cpu_util > 85.0, "high_memory": ram_util > 85.0}
+        condition_count = len(issues) - sum(
+            bool(confirmed.get(incident["rule_id"])) for incident in active_incidents
+        )
+        if condition_count >= 2:
             status = "CRITICAL"
-        elif len(issues) == 1:
+        elif condition_count == 1:
             status = "WARNING"
 
         if status == "HEALTHY":
             executive_summary = (
-                "The system is operating within configured CPU, memory, and "
-                "thermal thresholds. No active condition requires intervention."
+                "The available readings are within the diagnostic thresholds. "
+                "Review trends if symptoms persist."
             )
         elif status == "WARNING":
             executive_summary = (
@@ -125,9 +129,11 @@ class LocalDiagnosticAnalyzer:
 
         captured_at = "Not recorded"
         try:
-            captured_at = datetime.fromtimestamp(
-                float(evidence["snapshot_timestamp"])
-            ).astimezone().strftime("%b %d, %Y · %I:%M %p")
+            captured_at = (
+                datetime.fromtimestamp(float(evidence["snapshot_timestamp"]))
+                .astimezone()
+                .strftime("%b %d, %Y · %I:%M %p")
+            )
         except (KeyError, OSError, OverflowError, TypeError, ValueError):
             pass
 
@@ -137,6 +143,7 @@ class LocalDiagnosticAnalyzer:
             "",
             f"> **Overall System Status**: {status}",
             f"> **Assessment Time**: {captured_at}",
+            "> **Analysis method**: Local rules",
             "",
             "## Executive Summary",
             executive_summary,
@@ -155,9 +162,7 @@ class LocalDiagnosticAnalyzer:
         if gpu_temp != -1.0:
             report_lines.append(f"| GPU temperature | {gpu_temp:.1f} °C |")
         if evidence.get("fan_speed", -1.0) != -1.0:
-            report_lines.append(
-                f"| Fan speed | {evidence.get('fan_speed'):.0f} RPM |"
-            )
+            report_lines.append(f"| Fan speed | {evidence.get('fan_speed'):.0f} RPM |")
 
         report_lines.extend(
             [
@@ -211,9 +216,7 @@ def _resolve_provider_token(
     try:
         stored_token = credential_service.get_token(provider)
     except CredentialStorageUnavailableError:
-        logger.warning(
-            "Secure credential storage is unavailable; checking environment"
-        )
+        logger.warning("Secure credential storage is unavailable; checking environment")
     else:
         if stored_token:
             return stored_token
@@ -222,22 +225,11 @@ def _resolve_provider_token(
     return os.environ.get(environment_variable) or None
 
 
-@contextmanager
-def _temporary_provider_environment(
-    provider: AIProvider,
-    token: str,
-) -> Iterator[None]:
-    """Expose one provider token for a single CrewAI execution."""
-    environment_variable = PROVIDER_CREDENTIALS[provider].environment_variable
-    previous_value = os.environ.get(environment_variable)
-    os.environ[environment_variable] = token
-    try:
-        yield
-    finally:
-        if previous_value is None:
-            os.environ.pop(environment_variable, None)
-        else:
-            os.environ[environment_variable] = previous_value
+PROVIDER_MODELS = {
+    AIProvider.OPENAI: "openai/gpt-4o-mini",
+    AIProvider.GEMINI: "gemini/gemini-2.5-flash",
+    AIProvider.ANTHROPIC: "anthropic/claude-haiku-4-5",
+}
 
 
 def run_diagnosis(
@@ -260,71 +252,71 @@ def run_diagnosis(
     if token is None:
         return LocalDiagnosticAnalyzer().analyze(evidence_packet)
 
-    with _temporary_provider_environment(selected_provider, token):
-        try:
-            # Construct a text string representing the telemetry snapshot evidence
-            evidence_str = (
-                f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"
-                f"CPU Total Utilization: {evidence_packet.get('cpu_util', 0.0):.1f}%\n"
-                f"RAM Total Utilization: {evidence_packet.get('ram_util', 0.0):.1f}%\n"
-                f"RAM Used: {evidence_packet.get('ram_used_str', 'N/A')}\n"
-                f"CPU Temp: {evidence_packet.get('cpu_temp', -1.0)} C\n"
-                f"GPU Temp: {evidence_packet.get('gpu_temp', -1.0)} C\n"
-                f"Fan Speed: {evidence_packet.get('fan_speed', -1.0)} RPM\n"
-                f"Active alerts: {evidence_packet.get('active_incidents', [])}\n"
-                f"Top CPU processes: {evidence_packet.get('top_cpu_procs', [])}\n"
-                f"Top Memory processes: {evidence_packet.get('top_mem_procs', [])}\n"
-            )
+    try:
+        # Construct a text string representing the telemetry snapshot evidence
+        evidence_str = (
+            f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"
+            f"CPU Total Utilization: {evidence_packet.get('cpu_util', 0.0):.1f}%\n"
+            f"RAM Total Utilization: {evidence_packet.get('ram_util', 0.0):.1f}%\n"
+            f"RAM Used: {evidence_packet.get('ram_used_str', 'N/A')}\n"
+            f"CPU Temp: {evidence_packet.get('cpu_temp', -1.0)} C\n"
+            f"GPU Temp: {evidence_packet.get('gpu_temp', -1.0)} C\n"
+            f"Fan Speed: {evidence_packet.get('fan_speed', -1.0)} RPM\n"
+            f"Active alerts: {evidence_packet.get('active_incidents', [])}\n"
+            f"Top CPU processes: {evidence_packet.get('top_cpu_procs', [])}\n"
+            f"Top Memory processes: {evidence_packet.get('top_mem_procs', [])}\n"
+        )
 
-            analyst = Agent(
-                role="Senior Systems Performance Analyst",
-                goal=(
-                    "Analyze system telemetry data to diagnose "
-                    "hardware/software performance issues."
-                ),
-                backstory=(
-                    "An expert diagnostic engineer specializing in "
-                    "identifying resource leaks, thermal throttling, "
-                    "and process misbehaviors."
-                ),
-                allow_delegation=False,
-                verbose=False,
-            )
+        analyst = Agent(
+            llm=LLM(model=PROVIDER_MODELS[selected_provider], api_key=token),
+            role="Senior Systems Performance Analyst",
+            goal=(
+                "Analyze system telemetry data to diagnose "
+                "hardware/software performance issues."
+            ),
+            backstory=(
+                "An expert diagnostic engineer specializing in "
+                "identifying resource leaks, thermal throttling, "
+                "and process misbehaviors."
+            ),
+            allow_delegation=False,
+            verbose=False,
+        )
 
-            task = Task(
-                description=(
-                    "Review this system telemetry evidence packet:\n\n"
-                    f"{evidence_str}\n\n"
-                    "Identify any performance anomalies, bottlenecks, "
-                    "runaway processes, or overheating risks. "
-                    "Produce a concise professional report using exactly these "
-                    "markdown sections: '# PC Diagnostic Report', an overall "
-                    "status and assessment time blockquote, '## Executive "
-                    "Summary', '## System Snapshot' with a Metric/Current "
-                    "Reading table, '## Findings & Risk Assessment', and "
-                    "'## Recommended Actions'. Number findings and actions, "
-                    "prioritize the highest-impact item first, and do not invent "
-                    "telemetry that is absent from the evidence."
-                ),
-                expected_output=(
-                    "A concise, decision-ready markdown diagnostic report that "
-                    "follows the required section order and contains no preamble."
-                ),
-                agent=analyst,
-            )
+        task = Task(
+            description=(
+                "Review this system telemetry evidence packet:\n\n"
+                f"{evidence_str}\n\n"
+                "Identify any performance anomalies, bottlenecks, "
+                "runaway processes, or overheating risks. "
+                "Produce a concise professional report using exactly these "
+                "markdown sections: '# PC Diagnostic Report', an overall "
+                "status and assessment time blockquote, '## Executive "
+                "Summary', '## System Snapshot' with a Metric/Current "
+                "Reading table, '## Findings & Risk Assessment', and "
+                "'## Recommended Actions'. Number findings and actions, "
+                "prioritize the highest-impact item first, and do not invent "
+                "telemetry that is absent from the evidence."
+            ),
+            expected_output=(
+                "A concise, decision-ready markdown diagnostic report that "
+                "follows the required section order and contains no preamble."
+            ),
+            agent=analyst,
+        )
 
-            crew = Crew(
-                agents=[analyst],
-                tasks=[task],
-                process=Process.sequential,
-                verbose=False,
-            )
+        crew = Crew(
+            agents=[analyst],
+            tasks=[task],
+            process=Process.sequential,
+            verbose=False,
+        )
 
-            result = crew.kickoff()
-            # crew.kickoff() can return a CrewOutput object; convert to string
-            return str(result)
-        except Exception:
-            logger.warning("CrewAI execution failed; falling back to local analysis")
+        result = crew.kickoff()
+        # crew.kickoff() can return a CrewOutput object; convert to string
+        return str(result)
+    except Exception:
+        logger.warning("CrewAI execution failed; falling back to local analysis")
 
     # Fallback to local rule engine
     analyzer = LocalDiagnosticAnalyzer()

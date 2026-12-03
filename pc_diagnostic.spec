@@ -17,7 +17,7 @@ pyqtgraph_datas = collect_data_files(
 )
 crewai_datas = collect_data_files(
     'crewai',
-    includes=['translations/*.json', 'utilities/__init__.py'],
+    includes=['**/*.json', 'utilities/__init__.py'],
     include_py_files=True,
 )
 keyring_hiddenimports = collect_submodules('keyring.backends')
@@ -72,7 +72,7 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
-    codesign_identity=None,
+    codesign_identity=os.environ.get("CODESIGN_IDENTITY") if is_macos else None,
     entitlements_file=None,
     exclude_binaries=is_macos,
 )

@@ -57,3 +57,49 @@ def test_development_environment_file_remains_ignored() -> None:
     ).splitlines()
 
     assert ".env" in ignored_entries
+
+
+def test_dmg_staging_preserves_signed_framework_links(tmp_path, monkeypatch):
+    import os
+    import subprocess
+
+    import pytest
+
+    from package_mac import create_dmg
+
+    if os.name == "nt":
+        pytest.skip("macOS framework staging requires POSIX symlinks")
+
+    dist = tmp_path / "dist"
+    app = dist / "PC Diagnostic.app"
+    framework = app / "Contents" / "Frameworks" / "Example.framework"
+    version = framework / "Versions" / "A"
+    version.mkdir(parents=True)
+    (version.parent / "Current").symlink_to("A", target_is_directory=True)
+    calls = []
+    monkeypatch.setattr("package_mac.shutil.which", lambda _: "create-dmg")
+
+    def check_stage(args, *, check):
+        calls.append(args[0])
+        if args[0] == "codesign":
+            staged_app = Path(args[-1])
+            staged_framework = staged_app / framework.relative_to(app)
+            assert (staged_framework / "Versions/Current").is_symlink()
+        assert check
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr("package_mac.subprocess.run", check_stage)
+    create_dmg(tmp_path, app)
+    assert calls == ["codesign", "create-dmg"]
+
+
+def test_packaged_crewai_data_includes_model_catalog() -> None:
+    from PyInstaller.utils.hooks import collect_data_files
+
+    spec = (PROJECT_ROOT / "pc_diagnostic.spec").read_text(encoding="utf-8")
+    assert "'**/*.json'" in spec
+    files = collect_data_files("crewai", includes=["**/*.json"])
+    assert any(
+        Path(source).name == "model_prices_and_context_window.json"
+        for source, _destination in files
+    )

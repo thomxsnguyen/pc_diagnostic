@@ -9,6 +9,7 @@ try:
 except ImportError:
     psutil = None
 
+from pc_diagnostic.credentials import helper_environment
 from pc_diagnostic.models import MetricReading, MetricUnit
 from pc_diagnostic.providers.base import Provider
 
@@ -480,11 +481,11 @@ class PsutilProvider(Provider):
     ) -> tuple[float, float] | None:
         """Calculate used RAM from native free, speculative, and cached pages."""
         try:
-            output = subprocess.check_output(["vm_stat"], timeout=1.0)
-            text = output.decode("utf-8", errors="replace")
-            page_size_match = re.search(
-                r"page size of\s+(\d+)\s+bytes", text
+            output = subprocess.check_output(
+                ["vm_stat"], env=helper_environment(), timeout=1.0
             )
+            text = output.decode("utf-8", errors="replace")
+            page_size_match = re.search(r"page size of\s+(\d+)\s+bytes", text)
             if page_size_match is None:
                 return None
 
@@ -519,7 +520,8 @@ class PsutilProvider(Provider):
                 # macOS specific sysctl brand info
                 brand = (
                     subprocess.check_output(
-                        ["sysctl", "-n", "machdep.cpu.brand_string"]
+                        ["sysctl", "-n", "machdep.cpu.brand_string"],
+                        env=helper_environment(),
                     )
                     .decode()
                     .strip()
@@ -529,7 +531,9 @@ class PsutilProvider(Provider):
 
                 # fallback for some Apple Silicon models
                 model = (
-                    subprocess.check_output(["sysctl", "-n", "hw.model"])
+                    subprocess.check_output(
+                        ["sysctl", "-n", "hw.model"], env=helper_environment()
+                    )
                     .decode()
                     .strip()
                 )
@@ -571,9 +575,7 @@ class PsutilProvider(Provider):
             objc.sel_registerName.argtypes = [ctypes.c_char_p]
             objc.sel_registerName.restype = ctypes.c_void_p
 
-            message_address = ctypes.cast(
-                objc.objc_msgSend, ctypes.c_void_p
-            ).value
+            message_address = ctypes.cast(objc.objc_msgSend, ctypes.c_void_p).value
             if message_address is None:
                 return None
 
@@ -605,9 +607,7 @@ class PsutilProvider(Provider):
             ns_url = objc.objc_getClass(b"NSURL")
             string_selector = objc.sel_registerName(b"stringWithUTF8String:")
             url_selector = objc.sel_registerName(b"fileURLWithPath:")
-            resource_selector = objc.sel_registerName(
-                b"getResourceValue:forKey:error:"
-            )
+            resource_selector = objc.sel_registerName(b"getResourceValue:forKey:error:")
             number_selector = objc.sel_registerName(b"longLongValue")
 
             path = message_with_string(

@@ -35,8 +35,8 @@ Python `keyring` and retrieved only when required for AI diagnostics.
 | Settings view | `src/pc_diagnostic/gui/views/__init__.py` | Add the AI Provider card only |
 | Diagnostic entry point | `src/pc_diagnostic/diagnostics/crew.py` | Resolve and temporarily expose the selected credential |
 | GUI diagnosis runner | `src/pc_diagnostic/gui/views/diagnostics_view.py` | Pass provider selection without passing a token through widgets |
-| Configuration docs | `docs/configuration.md` | Document secure storage and `.env` fallback precedence |
-| Troubleshooting docs | `docs/troubleshooting.md` | Document vault and connection-test failures |
+| Configuration docs | `docs/guides/configuration.md` | Document secure storage and `.env` fallback precedence |
+| Troubleshooting docs | `docs/guides/troubleshooting.md` | Document vault and connection-test failures |
 
 ## Credential Contract
 
@@ -158,11 +158,11 @@ diagnosis.
 
 ### Phase 5: Documentation and Packaging
 
-1. Document credential precedence in `docs/configuration.md`.
+1. Document credential precedence in `docs/guides/configuration.md`.
 2. Keep `.env` documented as a development fallback and confirm it remains in
    `.gitignore`.
 3. Document macOS Keychain and Windows Credential Locker behavior in
-   `docs/troubleshooting.md`.
+   `docs/guides/troubleshooting.md`.
 4. Document the safe failure message for unavailable credential backends.
 5. Verify the packaged application includes the required `keyring` backends.
 

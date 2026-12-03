@@ -49,7 +49,8 @@ def test_local_diagnostic_analyzer_cpu_warning() -> None:
 
     assert "Overall System Status**: WARNING" in report
     assert "High CPU Load" in report
-    assert "Runaway process suspected" in report
+    assert "Highest sampled CPU usage" in report
+    assert "Check whether this work is expected" in report
 
 
 def test_local_diagnostic_analyzer_critical() -> None:
@@ -94,3 +95,14 @@ def test_run_diagnosis_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
 
     report = run_diagnosis(evidence)
     assert "Overall System Status**: HEALTHY" in report
+
+
+def test_firing_rule_confirms_one_cpu_condition() -> None:
+    report = LocalDiagnosticAnalyzer().analyze({
+        "cpu_util": 96.0,
+        "active_incidents": [{"rule_id": "high_cpu", "state": "FIRING"}],
+    })
+
+    assert "Overall System Status**: WARNING" in report
+    assert "Active Alert (high_cpu)" in report
+    assert "Analysis method**: Local rules" in report

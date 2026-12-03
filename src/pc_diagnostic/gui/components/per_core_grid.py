@@ -75,7 +75,7 @@ class CoreCell(QWidget):
             "QProgressBar { border: none; background-color: #151C29; "
             "border-radius: 2px; } "
             f"QProgressBar::chunk {{ background-color: {chunk_color}; "
-            "border-radius: 2px; }}"
+            "border-radius: 2px; }"
         )
         self.bar.setStyleSheet(style)
 

@@ -4,6 +4,7 @@ import subprocess
 import sys
 from typing import Any
 
+from pc_diagnostic.credentials import helper_environment
 from pc_diagnostic.models import MetricReading, MetricUnit
 from pc_diagnostic.providers.base import Provider
 
@@ -33,6 +34,7 @@ class LhmProvider(Provider):
             # Short timeout to avoid blocking collector thread
             res = subprocess.run(
                 cmd,
+                env=helper_environment(),
                 capture_output=True,
                 text=True,
                 timeout=1.5,
