@@ -226,7 +226,10 @@ class MainWindow(QMainWindow):
 
     def _on_cache_health(self, health: CacheHealth) -> None:
         """Update cache capacity and fill metrics in header."""
-        self.cache_badge.setText(f"Cache: {health.size}/{health.max_size}")
+        text = f"Cache: {health.size}/{health.max_size}"
+        if health.size and health.age_s > 2.0:
+            text += f" · Stale ({health.age_s:.0f}s)"
+        self.cache_badge.setText(text)
 
     def _on_theme_changed(self, index: int) -> None:
         """Apply newly selected theme stylesheet."""

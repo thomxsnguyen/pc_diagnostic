@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import QByteArray, QSize, Qt, QThread, Signal
+    from PySide6.QtCore import QByteArray, QIODevice, QSaveFile, QSize, Qt, QThread, Signal
     from PySide6.QtGui import (
         QGuiApplication,
         QIcon,
@@ -736,12 +736,20 @@ class DiagnosticsView(QWidget):
         )
         if not target or not self._report_markdown:
             return False
-        writer = QPdfWriter(target)
+        output = QSaveFile(target)
+        if not output.open(QIODevice.OpenModeFlag.WriteOnly):
+            self.status_label.setText(f"Could not save PDF: {output.errorString()}")
+            return False
+        writer = QPdfWriter(output)
         writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
         writer.setTitle("PC Diagnostic Report")
         document = QTextDocument()
         document.setMarkdown(self._report_markdown)
         document.print_(writer)
+        del writer  # Finish the PDF trailer before replacing the destination.
+        if output.size() <= 0 or not output.commit():
+            self.status_label.setText(f"Could not save PDF: {output.errorString()}")
+            return False
         self.status_label.setText(f"PDF report saved to {target}")
         return True
 

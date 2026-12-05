@@ -200,3 +200,17 @@ def test_filtered_count(ui):
     click(ui, "Processes")
     QTest.keyClicks(visible(ui, QLineEdit)[0], "Renderer")
     assert "1 Process" in labels(ui)
+
+
+def test_pdf_invalid_destination(ui, qtbot, tmp_path):
+    click(ui, "AI Studio")
+    click(ui, "Run diagnosis")
+    qtbot.waitUntil(lambda: completed(ui), timeout=30000)
+    assert not ui.diagnostics_view.save_pdf(str(tmp_path / "absent" / "report.pdf"))
+    assert "could not" in ui.diagnostics_view.status_label.text().lower()
+
+
+def test_stale_header(ui):
+    from pc_diagnostic.models import CacheHealth
+    ui.bridge.cache_health_changed.emit(CacheHealth(3, 300, 1.0, 20.0))
+    assert any("stale" in label.lower() for label in labels(ui))
