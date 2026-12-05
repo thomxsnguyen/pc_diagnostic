@@ -166,8 +166,11 @@ class StorageNetworkCard(QFrame):
                 rates["net_sent"][source] += float(r.value)
                 seen.add(("net_sent", source))
 
-        usage = (disk_usage.get("/System/Volumes/Data") or disk_usage.get("/")
-                 or next(iter(disk_usage.values()), {}))
+        usage = (
+            disk_usage.get("/System/Volumes/Data")
+            or disk_usage.get("/")
+            or next(iter(disk_usage.values()), {})
+        )
         used, total = usage.get("used"), usage.get("total")
         capacity = format_bytes_size(used) if used is not None else "Unavailable"
         if total is not None and total > 0:

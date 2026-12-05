@@ -320,10 +320,18 @@ class OverviewView(QWidget):
                 mins = int((r.value % 3600) // 60)
                 self.lbl_uptime.setText(f"Uptime {hours}h {mins}m")
 
-        self.cpu_gauge.set_value(cpu_load, f"{cpu_freq_mhz:.0f} MHz" if cpu_freq_mhz else "")
-        memory_detail = f"{ram_used_gb:.1f} / {ram_total_gb:.1f} GB" if ram_used_gb and ram_total_gb else ""
+        self.cpu_gauge.set_value(
+            cpu_load, f"{cpu_freq_mhz:.0f} MHz" if cpu_freq_mhz else ""
+        )
+        memory_detail = (
+            f"{ram_used_gb:.1f} / {ram_total_gb:.1f} GB"
+            if ram_used_gb and ram_total_gb
+            else ""
+        )
         self.mem_gauge.set_value(memory_load, memory_detail)
-        self.thermal_gauge.set_value(temperature, "CPU Die / Package" if temperature is not None else "")
+        self.thermal_gauge.set_value(
+            temperature, "CPU Die / Package" if temperature is not None else ""
+        )
 
         # Update chart, I/O card, and top processes table
         self.chart.update_from_snapshot(snapshot)

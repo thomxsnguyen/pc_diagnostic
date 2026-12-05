@@ -113,10 +113,14 @@ class LocalDiagnosticAnalyzer:
         if not issues and (cpu_util < 0 or ram_util < 0):
             status = "INSUFFICIENT DATA"
             issues.append("CPU or memory utilization was unavailable in this sample.")
-            recommendations.append("Wait for a fresh telemetry sample and run the diagnosis again.")
+            recommendations.append(
+                "Wait for a fresh telemetry sample and run the diagnosis again."
+            )
 
         if status == "INSUFFICIENT DATA":
-            executive_summary = "This snapshot is incomplete. Overall health cannot be determined."
+            executive_summary = (
+                "This snapshot is incomplete. Overall health cannot be determined."
+            )
         elif status == "HEALTHY":
             executive_summary = (
                 "The available readings are within the diagnostic thresholds. "
@@ -262,10 +266,12 @@ def run_diagnosis(
         from crewai import LLM, Agent, Crew, Process, Task
 
         # Construct a text string representing the telemetry snapshot evidence
+        cpu_percent = _percent(evidence_packet.get("cpu_util", -1.0))
+        ram_percent = _percent(evidence_packet.get("ram_util", -1.0))
         evidence_str = (
             f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"
-            f"CPU Total Utilization: {_percent(evidence_packet.get('cpu_util', -1.0))}\n"
-            f"RAM Total Utilization: {_percent(evidence_packet.get('ram_util', -1.0))}\n"
+            f"CPU Total Utilization: {cpu_percent}\n"
+            f"RAM Total Utilization: {ram_percent}\n"
             f"RAM Used: {evidence_packet.get('ram_used_str', 'N/A')}\n"
             f"CPU Temp: {evidence_packet.get('cpu_temp', -1.0)} C\n"
             f"GPU Temp: {evidence_packet.get('gpu_temp', -1.0)} C\n"
@@ -276,7 +282,9 @@ def run_diagnosis(
         )
 
         analyst = Agent(
-            llm=LLM(model=PROVIDER_MODELS[selected_provider], api_key=token, timeout=30),
+            llm=LLM(
+                model=PROVIDER_MODELS[selected_provider], api_key=token, timeout=30
+            ),
             role="Senior Systems Performance Analyst",
             goal=(
                 "Analyze system telemetry data to diagnose "
@@ -305,8 +313,10 @@ def run_diagnosis(
                 "Reading table, '## Findings & Risk Assessment', and "
                 "'## Recommended Actions'. Number findings and actions, "
                 "prioritize the highest-impact item first, and do not invent "
-                "telemetry that is absent from the evidence. Label interpretations as hypotheses. "
-                "Recommend reversible checks. Avoid destructive commands, disabling protection, "
+                "telemetry that is absent from the evidence. "
+                "Label interpretations as hypotheses. "
+                "Recommend reversible checks. Avoid destructive commands, "
+                "disabling protection, "
                 "firmware changes, and opening powered equipment."
             ),
             expected_output=(

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pc_diagnostic.credentials import AIProvider
-from pc_diagnostic.diagnostics.crew import run_diagnosis
+from pc_diagnostic.diagnostics.crew import CredentialTokenResolver, run_diagnosis
 
 if TYPE_CHECKING:
     from pc_diagnostic.alerts.models import Incident
@@ -21,7 +21,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import QByteArray, QIODevice, QSaveFile, QSize, Qt, QThread, Signal
+    from PySide6.QtCore import (
+        QByteArray,
+        QIODevice,
+        QSaveFile,
+        QSize,
+        Qt,
+        QThread,
+        Signal,
+    )
     from PySide6.QtGui import (
         QGuiApplication,
         QIcon,
@@ -181,7 +189,6 @@ if PYSIDE6_AVAILABLE:
         pixmap.setDevicePixelRatio(2.0)
         return QIcon(pixmap)
 
-
     COPY_ICON = """
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
           <g fill="none" stroke="#94a3b8" stroke-width="1.6"
@@ -257,11 +264,13 @@ class DiagnosticsView(QWidget):
         bridge: TelemetryBridge,
         parent: Any = None,
         diagnosis_runner: Callable[[dict[str, Any]], str] | None = None,
+        credential_service: CredentialTokenResolver | None = None,
     ) -> None:
         if not PYSIDE6_AVAILABLE:
             raise RuntimeError("PySide6 is required for DiagnosticsView")
         super().__init__(parent)
         self.bridge = bridge
+        self._credential_service = credential_service
         self._diagnosis_runner = diagnosis_runner
         self._provider: AIProvider | None = None
         self._worker: DiagnosticWorkerThread | None = None
@@ -437,7 +446,7 @@ class DiagnosticsView(QWidget):
         layout.addWidget(splitter, stretch=1)
 
     def start_diagnosis(self) -> None:
-        if self._worker is not None and self._worker.isRunning():
+        if self._worker is not None:
             return
         snapshot = self.bridge.get_latest_snapshot()
         if snapshot is None:
@@ -458,7 +467,11 @@ class DiagnosticsView(QWidget):
 
         diagnosis_runner = self._diagnosis_runner
         if diagnosis_runner is None and self._provider is not None:
-            diagnosis_runner = partial(run_diagnosis, provider=self._provider)
+            diagnosis_runner = partial(
+                run_diagnosis,
+                provider=self._provider,
+                credential_service=self._credential_service,
+            )
         worker = DiagnosticWorkerThread(
             self._evidence, self, diagnosis_runner=diagnosis_runner
         )
@@ -489,6 +502,10 @@ class DiagnosticsView(QWidget):
         """Add visual separation without altering saved or copied report content."""
         normalized = report.strip()
         return re.sub(r"(?m)^##\s+", "\n\n---\n\n## ", normalized)
+
+    def wait_for_shutdown(self) -> None:
+        if self._worker is not None:
+            self._worker.wait()
 
     def _on_worker_stopped(self) -> None:
         worker = self._worker
@@ -528,9 +545,7 @@ class DiagnosticsView(QWidget):
         text = sections[-1] if len(sections) > 1 else report
         recommendations = [
             re.sub(r"\*\*(.*?)\*\*", r"\1", match.strip())
-            for match in re.findall(
-                r"^\s*(?:[-*]|\d+[.)])\s+(.+)$", text, flags=re.M
-            )
+            for match in re.findall(r"^\s*(?:[-*]|\d+[.)])\s+(.+)$", text, flags=re.M)
         ]
         hardware_terms = (
             "airflow",
@@ -678,9 +693,7 @@ class DiagnosticsView(QWidget):
 
     def _append_incident_group(self, incidents: Any) -> None:
         incident_list = incidents if isinstance(incidents, list) else []
-        parent = QTreeWidgetItem(
-            ["Active Incidents", f"{len(incident_list)} active"]
-        )
+        parent = QTreeWidgetItem(["Active Incidents", f"{len(incident_list)} active"])
         self.evidence_tree.addTopLevelItem(parent)
         for incident in incident_list:
             if not isinstance(incident, dict):
@@ -691,9 +704,7 @@ class DiagnosticsView(QWidget):
             detail = state
             if isinstance(value, int | float):
                 detail = f"{state} · Trigger value {value:.1f}"
-            item = QTreeWidgetItem(
-                parent, [rule_id.replace("_", " ").title(), detail]
-            )
+            item = QTreeWidgetItem(parent, [rule_id.replace("_", " ").title(), detail])
             item.setToolTip(1, detail)
         parent.setExpanded(bool(incident_list))
 

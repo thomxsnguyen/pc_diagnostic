@@ -31,4 +31,3 @@ def test_missing_sensor_snapshot_degrades_without_exception(qtbot: Any) -> None:
     assert hud.cpu_label.text() == "CPU  N/A"
     assert hud.gpu_label.text() == "GPU  N/A"
     assert hud.temp_label.text() == "TEMP N/A"
-

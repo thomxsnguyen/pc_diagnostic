@@ -1,16 +1,23 @@
 """Run with QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest testing -ra."""
+
 import os
 from pathlib import Path
 from types import SimpleNamespace
 
 import psutil
 import pytest
+from desktop_fixture import make_window
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import (QAbstractButton, QApplication, QFileDialog, QLabel,
-                               QLineEdit, QTableView, QTextEdit)
-
-from desktop_fixture import make_window
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QFileDialog,
+    QLabel,
+    QLineEdit,
+    QTableView,
+    QTextEdit,
+)
 
 LEFT = Qt.MouseButton.LeftButton
 EVIDENCE = Path(__file__).resolve().parent / "remediation" / "screenshots" / "after"
@@ -20,11 +27,25 @@ EVIDENCE = Path(__file__).resolve().parent / "remediation" / "screenshots" / "af
 def ui(qtbot, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("pc_diagnostic.diagnostics.crew.CREWAI_AVAILABLE", False)
-    for key in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):
+    for key in (
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+    ):
         monkeypatch.delenv(key, raising=False)
-    rows = [SimpleNamespace(info=dict(pid=n, name=name, cpu_percent=cpu,
-            memory_info=SimpleNamespace(rss=4000000), status="running"))
-            for n, name, cpu in [(7, "QA Renderer", 82), (8, "QA Editor", 9)]]
+    rows = [
+        SimpleNamespace(
+            info={
+                "pid": n,
+                "name": name,
+                "cpu_percent": cpu,
+                "memory_info": SimpleNamespace(rss=4000000),
+                "status": "running",
+            }
+        )
+        for n, name, cpu in [(7, "QA Renderer", 82), (8, "QA Editor", 9)]
+    ]
     monkeypatch.setattr(psutil, "process_iter", lambda *a, **kw: iter(rows))
     w, bridge, timer = make_window()
     qtbot.addWidget(w)
@@ -41,7 +62,9 @@ def visible(w, cls):
 
 
 def button(w, name):
-    return next(b for b in visible(w, QAbstractButton) if name in (b.text(), b.toolTip()))
+    return next(
+        b for b in visible(w, QAbstractButton) if name in (b.text(), b.toolTip())
+    )
 
 
 def click(w, name):
@@ -68,7 +91,10 @@ def test_casual(ui):
 def test_gamer(ui):
     click(ui, "Sensors")
     table = visible(ui, QTableView)[0]
-    values = [str(table.model().index(0,c).data()) for c in range(table.model().columnCount())]
+    values = [
+        str(table.model().index(0, c).data())
+        for c in range(table.model().columnCount())
+    ]
     assert any("76" in cell for cell in values)
     shot(ui, "gamer-sensors")
 
@@ -83,9 +109,11 @@ def test_developer(ui, qtbot):
     table = visible(ui, QTableView)[0]
     qtbot.waitUntil(lambda: table.model().rowCount() == 2)
     header = table.horizontalHeader()
-    point = QPoint(header.sectionViewportPosition(2)+10, header.height()//2)
+    point = QPoint(header.sectionViewportPosition(2) + 10, header.height() // 2)
+
     def first():
-        return table.model().index(0,1).data()
+        return table.model().index(0, 1).data()
+
     QTest.mouseClick(header.viewport(), LEFT, pos=point)
     a = first()
     QTest.mouseClick(header.viewport(), LEFT, pos=point)
@@ -104,13 +132,18 @@ def test_developer(ui, qtbot):
 
 
 def completed(w):
-    return button(w, "Export report as PDF").isEnabled() and button(w, "Run diagnosis").isEnabled()
+    return (
+        button(w, "Export report as PDF").isEnabled()
+        and button(w, "Run diagnosis").isEnabled()
+    )
 
 
 def test_troubleshooter(ui, qtbot, tmp_path, monkeypatch):
     import socket
+
     def offline(*args, **kwargs):
         raise OSError("QA offline")
+
     monkeypatch.setattr(socket.socket, "connect", offline)
     click(ui, "AI Studio")
     click(ui, "Run diagnosis")
@@ -119,6 +152,7 @@ def test_troubleshooter(ui, qtbot, tmp_path, monkeypatch):
     shot(ui, "offline-report")
     path = tmp_path / "QA-report.pdf"
     seen = []
+
     def save():
         dlg = QApplication.activeModalWidget()
         if isinstance(dlg, QFileDialog):
@@ -127,11 +161,19 @@ def test_troubleshooter(ui, qtbot, tmp_path, monkeypatch):
             field.selectAll()
             QTest.keyClicks(field, str(path))
             QTest.keyClick(field, Qt.Key.Key_Return)
+
     QTimer.singleShot(300, save)
-    QTimer.singleShot(3000, lambda: QApplication.activeModalWidget() and QApplication.activeModalWidget().reject())
+    QTimer.singleShot(
+        3000,
+        lambda: (
+            QApplication.activeModalWidget()
+            and QApplication.activeModalWidget().reject()
+        ),
+    )
     click(ui, "Export report as PDF")
     assert seen and path.read_bytes().startswith(b"%PDF")
     from PySide6.QtPdf import QPdfDocument
+
     pdf = QPdfDocument(None)
     assert pdf.load(str(path)) == QPdfDocument.Error.None_
     contents = " ".join(pdf.getAllText(i).text() for i in range(pdf.pageCount()))
@@ -159,11 +201,18 @@ def test_smaller_window(ui):
     assert button(ui, "Run diagnosis").isVisible()
 
 
-@pytest.mark.parametrize("failure", [RuntimeError("QA provider rejected request"),
-                                     ConnectionResetError("QA connection interrupted")])
+@pytest.mark.parametrize(
+    "failure",
+    [
+        RuntimeError("QA provider rejected request"),
+        ConnectionResetError("QA connection interrupted"),
+    ],
+)
 def test_provider_recovery(ui, qtbot, monkeypatch, failure):
-    from tests.test_diagnostic_credentials import FakeCrew, _install_fake_crewai
     from desktop_fixture import EmptyVault
+
+    from tests.test_diagnostic_credentials import FakeCrew, _install_fake_crewai
+
     attempted = []
 
     class FailingProvider(FakeCrew):
@@ -172,7 +221,9 @@ def test_provider_recovery(ui, qtbot, monkeypatch, failure):
             return super().kickoff()
 
     monkeypatch.setattr(EmptyVault, "get_token", lambda self, provider: "qa-token")
-    _install_fake_crewai(monkeypatch, FailingProvider("OPENAI_API_KEY", "qa-token", failure=failure))
+    _install_fake_crewai(
+        monkeypatch, FailingProvider("OPENAI_API_KEY", "qa-token", failure=failure)
+    )
     click(ui, "AI Studio")
     click(ui, "Run diagnosis")
     qtbot.waitUntil(lambda: completed(ui), timeout=30000)
@@ -212,5 +263,6 @@ def test_pdf_invalid_destination(ui, qtbot, tmp_path):
 
 def test_stale_header(ui):
     from pc_diagnostic.models import CacheHealth
+
     ui.bridge.cache_health_changed.emit(CacheHealth(3, 300, 1.0, 20.0))
     assert any("stale" in label.lower() for label in labels(ui))

@@ -1,7 +1,9 @@
 """Build a fresh application window on a deterministic synthetic telemetry stream."""
+
 import time
 
 from PySide6.QtCore import QTimer
+
 from pc_diagnostic.cache import RollingCache
 from pc_diagnostic.gui.app import MainWindow
 from pc_diagnostic.gui.bridge import TelemetryBridge
@@ -23,10 +25,19 @@ def make_window():
         MetricReading("system.temperature.cpu", 76, MetricUnit.CELSIUS, "QA"),
     ]
     for pid, name, cpu in [(7, "QA Renderer", 82), (8, "QA Editor", 9)]:
-        readings.append(MetricReading("process.cpu_percent", cpu, MetricUnit.PERCENT,
-                                      "QA", {"pid": str(pid), "name": name, "type": "cpu_top"}))
+        readings.append(
+            MetricReading(
+                "process.cpu_percent",
+                cpu,
+                MetricUnit.PERCENT,
+                "QA",
+                {"pid": str(pid), "name": name, "type": "cpu_top"},
+            )
+        )
+
     def publish():
         cache.push(Snapshot(timestamp=time.time(), readings=readings))
+
     publish()
     timer = QTimer(window)
     timer.timeout.connect(publish)

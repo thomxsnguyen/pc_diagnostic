@@ -33,9 +33,9 @@ logger = logging.getLogger(__name__)
 
 
 if PYSIDE6_AVAILABLE:
+
     class _ScanSignals(QObject):
         finished = Signal(object)
-
 
     class _ProcessScan(QRunnable):
         def __init__(self) -> None:
@@ -53,7 +53,9 @@ if PYSIDE6_AVAILABLE:
                         pid = info["pid"]
                         name = info["name"] or "unknown"
                         cpu = float(info["cpu_percent"] or 0.0)
-                        mem_bytes = info["memory_info"].rss if info["memory_info"] else 0
+                        mem_bytes = (
+                            info["memory_info"].rss if info["memory_info"] else 0
+                        )
                         mem_mb = mem_bytes / (1024.0 * 1024.0)
                         status = str(info["status"] or "running")
                         procs.append((pid, name, cpu, mem_mb, status))
@@ -175,8 +177,12 @@ class ProcessesView(QWidget):
                         "mem_str", f"{r.value / (1024 * 1024):.0f} MB"
                     )
 
-        self.lbl_top_cpu.setText(f"{top_cpu_name} · {top_cpu_val:.1f}%" if top_cpu_name else "—")
-        self.lbl_top_mem.setText(f"{top_mem_name} · {top_mem_str}" if top_mem_name else "—")
+        self.lbl_top_cpu.setText(
+            f"{top_cpu_name} · {top_cpu_val:.1f}%" if top_cpu_name else "—"
+        )
+        self.lbl_top_mem.setText(
+            f"{top_mem_name} · {top_mem_str}" if top_mem_name else "—"
+        )
 
     def showEvent(self, event: Any) -> None:  # noqa: N802
         super().showEvent(event)

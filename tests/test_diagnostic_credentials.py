@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import pytest
 import crewai
+import pytest
 
 from pc_diagnostic.credentials import (
     AIProvider,

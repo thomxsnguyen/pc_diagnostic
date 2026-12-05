@@ -46,7 +46,7 @@ class NumericTableWidgetItem(QTableWidgetItem if PYSIDE6_AVAILABLE else object):
     def __lt__(self, other: Any) -> bool:
         if isinstance(other, NumericTableWidgetItem):
             return self._num_value < other._num_value
-        return super().__lt__(other)
+        return bool(super().__lt__(other))
 
 
 class ProcessTableWidget(QWidget):

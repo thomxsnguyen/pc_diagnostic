@@ -27,14 +27,10 @@ def _snapshot() -> Snapshot:
                 "test",
                 {"value": "Test CPU"},
             ),
-            MetricReading(
-                "cpu.utilization.total", 91.0, MetricUnit.PERCENT, "test"
-            ),
+            MetricReading("cpu.utilization.total", 91.0, MetricUnit.PERCENT, "test"),
             MetricReading("memory.utilization", 62.0, MetricUnit.PERCENT, "test"),
             MetricReading("memory.used", 8 * 1024**3, MetricUnit.BYTES, "test"),
-            MetricReading(
-                "system.temperature.cpu", 76.0, MetricUnit.CELSIUS, "test"
-            ),
+            MetricReading("system.temperature.cpu", 76.0, MetricUnit.CELSIUS, "test"),
             MetricReading("system.fan.speed", 1800.0, MetricUnit.RPM, "test"),
             MetricReading(
                 "process.cpu_percent",
@@ -191,7 +187,11 @@ def test_selected_provider_is_passed_to_default_diagnosis_runner(
 
     captured: list[AIProvider] = []
 
-    def diagnose(_evidence: dict[str, object], provider: AIProvider) -> str:
+    def diagnose(
+        _evidence: dict[str, object],
+        provider: AIProvider,
+        credential_service: Any = None,
+    ) -> str:
         captured.append(provider)
         return "# Provider report"
 

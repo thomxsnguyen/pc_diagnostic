@@ -134,17 +134,14 @@ class ThermalMatrixWidget(QFrame):
         ):
             return
 
+        present = set()
         for r in snapshot.readings:
-            is_thermal = (
-                r.metric.startswith("thermal.")
-                or r.metric.startswith("system.temperature.")
-                or (hasattr(r, "unit") and getattr(r.unit, "name", "") == "CELSIUS")
-            )
-            if not is_thermal:
+            if getattr(r.unit, "name", "") != "CELSIUS":
                 continue
 
             sensor_id = r.tags.get("sensor") if r.tags else None
             metric_key = f"{r.metric}:{sensor_id}" if sensor_id else r.metric
+            present.add(metric_key)
             val = float(r.value)
             tags = r.tags if r.tags else {}
 
@@ -154,6 +151,7 @@ class ThermalMatrixWidget(QFrame):
                 self.table.insertRow(row_idx)
 
                 # Initialize table row items
+                cells = []
                 for col in range(6):
                     item = QTableWidgetItem()
                     item.setTextAlignment(
@@ -165,6 +163,7 @@ class ThermalMatrixWidget(QFrame):
                         )
                     )
                     self.table.setItem(row_idx, col, item)
+                    cells.append(item)
 
                 self._sensors[metric_key] = {
                     "name": friendly_name,
@@ -173,6 +172,7 @@ class ThermalMatrixWidget(QFrame):
                     "max": val,
                     "current": val,
                     "row": row_idx,
+                    "cells": cells,
                 }
             else:
                 s = self._sensors[metric_key]
@@ -182,13 +182,13 @@ class ThermalMatrixWidget(QFrame):
 
             # Update row in UI
             s = self._sensors[metric_key]
-            row = s["row"]
+            cells = s["cells"]
 
-            self.table.item(row, 0).setText(s["group"])
-            self.table.item(row, 1).setText(s["name"])
-            self.table.item(row, 2).setText(f"{s['current']:.1f} °C")
-            self.table.item(row, 3).setText(f"{s['min']:.1f} °C")
-            self.table.item(row, 4).setText(f"{s['max']:.1f} °C")
+            cells[0].setText(s["group"])
+            cells[1].setText(s["name"])
+            cells[2].setText(f"{s['current']:.1f} °C")
+            cells[3].setText(f"{s['min']:.1f} °C")
+            cells[4].setText(f"{s['max']:.1f} °C")
 
             # Determine status badge
             if s["current"] >= 85.0:
@@ -198,4 +198,10 @@ class ThermalMatrixWidget(QFrame):
             else:
                 status_text = "NORMAL"
 
-            self.table.item(row, 5).setText(status_text)
+            cells[5].setText(status_text)
+
+        for key in self._sensors.keys() - present:
+            sensor = self._sensors[key]
+            sensor["current"] = None
+            sensor["cells"][2].setText("Unavailable")
+            sensor["cells"][5].setText("—")

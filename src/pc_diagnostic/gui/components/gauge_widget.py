@@ -57,7 +57,9 @@ class RadialGaugeWidget(QWidget):
 
     def set_value(self, val: float | None, subtitle: str | None = None) -> None:
         """Update gauge value and optional subtitle, triggering a repaint."""
-        self._value = max(self._min_val, min(self._max_val, val)) if val is not None else None
+        self._value = (
+            max(self._min_val, min(self._max_val, val)) if val is not None else None
+        )
         if subtitle is not None:
             self._subtitle = subtitle
         if PYSIDE6_AVAILABLE and hasattr(self, "update"):
@@ -96,6 +98,7 @@ class RadialGaugeWidget(QWidget):
         if not PYSIDE6_AVAILABLE:
             return
 
+        assert self._color_track is not None
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing, True)
@@ -165,8 +168,9 @@ class RadialGaugeWidget(QWidget):
         val_font.setBold(True)
         painter.setFont(val_font)
         val_str = (
-            "—" if self._value is None else
-            f"{self._value:.0f}{self._unit}"
+            "—"
+            if self._value is None
+            else f"{self._value:.0f}{self._unit}"
             if self._unit == "%"
             else f"{self._value:.1f}{self._unit}"
         )

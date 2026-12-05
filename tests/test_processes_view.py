@@ -98,5 +98,6 @@ class TestProcessesView(unittest.TestCase):
             self.assertIn("78.5%", view.lbl_top_cpu.text())
             self.assertIn("docker", view.lbl_top_mem.text())
 
+
 if __name__ == "__main__":
     unittest.main()

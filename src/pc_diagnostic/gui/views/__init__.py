@@ -159,9 +159,7 @@ class SettingsView(BaseView):
         self.provider_combo.addItem("Anthropic", AIProvider.ANTHROPIC)
         for index in range(self.provider_combo.count()):
             provider = AIProvider(self.provider_combo.itemData(index))
-            environment_variable = PROVIDER_CREDENTIALS[
-                provider
-            ].environment_variable
+            environment_variable = PROVIDER_CREDENTIALS[provider].environment_variable
             if os.environ.get(environment_variable):
                 self.provider_combo.setCurrentIndex(index)
                 break
@@ -217,9 +215,7 @@ class SettingsView(BaseView):
         except (TypeError, ValueError):
             return AIProvider.OPENAI
 
-    def set_provider_callback(
-        self, callback: Callable[[AIProvider], None]
-    ) -> None:
+    def set_provider_callback(self, callback: Callable[[AIProvider], None]) -> None:
         """Notify the application when the selected provider changes."""
         self._provider_callback = callback
         callback(self.selected_provider)
@@ -298,21 +294,21 @@ class SettingsView(BaseView):
             self,
         )
         self._connection_test_worker = worker
-        worker.connection_test_finished.connect(
-            self._on_connection_test_finished
-        )
+        worker.connection_test_finished.connect(self._on_connection_test_finished)
         worker.finished.connect(self._on_connection_test_stopped)
         self._update_controls()
         worker.start()
 
-    def _on_connection_test_finished(
-        self, result: CredentialTestResult
-    ) -> None:
+    def _on_connection_test_finished(self, result: CredentialTestResult) -> None:
         self.token_input.clear()
         self._set_status(
             result.message,
             "configured" if result.success else "error",
         )
+
+    def wait_for_shutdown(self) -> None:
+        if self._connection_test_worker is not None:
+            self._connection_test_worker.wait()
 
     def _on_connection_test_stopped(self) -> None:
         worker = self._connection_test_worker
@@ -334,9 +330,7 @@ class SettingsView(BaseView):
             "Replace token" if self._configured else "Save token"
         )
         self.provider_combo.setEnabled(not operation_running)
-        self.token_input.setEnabled(
-            self._vault_available and not operation_running
-        )
+        self.token_input.setEnabled(self._vault_available and not operation_running)
         self.save_token_button.setEnabled(
             self._vault_available and has_input and not operation_running
         )

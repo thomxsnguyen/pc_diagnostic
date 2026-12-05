@@ -86,9 +86,7 @@ class TestGuiComponents(unittest.TestCase):
         self.assertEqual(
             chart._series["disk.io.read_bytes"]["values"][0], 10.0
         )  # Converted to MB/s
-        self.assertEqual(
-            chart._series["network.io.bytes_recv"]["values"][0], 2.0
-        )
+        self.assertEqual(chart._series["network.io.bytes_recv"]["values"][0], 2.0)
 
     def test_timeseries_chart_aggregates_throughput_per_snapshot(self) -> None:
         chart = TimeSeriesChart(maxlen=60)
@@ -126,9 +124,7 @@ class TestGuiComponents(unittest.TestCase):
         chart.update_from_snapshot(Snapshot(timestamp=time.time(), readings=readings))
 
         self.assertEqual(list(chart._series["disk.io.read_bytes"]["values"]), [5.0])
-        self.assertEqual(
-            list(chart._series["network.io.bytes_recv"]["values"]), [1.0]
-        )
+        self.assertEqual(list(chart._series["network.io.bytes_recv"]["values"]), [1.0])
         self.assertEqual(chart._throughput_scale(), 5.75)
 
     def test_timeseries_chart_keeps_legacy_throughput_aliases(self) -> None:
@@ -138,9 +134,7 @@ class TestGuiComponents(unittest.TestCase):
         chart.add_point("network.rx_bytes_per_sec", 2 * 1024 * 1024)
 
         self.assertEqual(list(chart._series["disk.io.read_bytes"]["values"]), [1.0])
-        self.assertEqual(
-            list(chart._series["network.io.bytes_recv"]["values"]), [2.0]
-        )
+        self.assertEqual(list(chart._series["network.io.bytes_recv"]["values"]), [2.0])
 
     def test_storage_network_card_update(self) -> None:
         card = StorageNetworkCard()

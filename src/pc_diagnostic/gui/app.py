@@ -105,7 +105,9 @@ class MainWindow(QMainWindow):
         self.sensors_view = SensorsView(self.bridge)
         self.processes_view = ProcessesView(self.bridge)
         self.alerts_view = AlertsView(self.bridge)
-        self.diagnostics_view = DiagnosticsView(self.bridge)
+        self.diagnostics_view = DiagnosticsView(
+            self.bridge, credential_service=self.credential_service
+        )
         self.settings_view = SettingsView(
             self.bridge, credential_service=self.credential_service
         )
@@ -219,9 +221,7 @@ class MainWindow(QMainWindow):
     def _on_alerts_count(self, count: int) -> None:
         """Update active alerts count indicator badge."""
         if count > 0:
-            self.alert_badge.setText(
-                f"{count} Active Alert{'s' if count > 1 else ''}"
-            )
+            self.alert_badge.setText(f"{count} Active Alert{'s' if count > 1 else ''}")
             self.alert_badge.setProperty("active", True)
         else:
             self.alert_badge.setText("0 Alerts")
@@ -277,4 +277,6 @@ def run_gui(
         return app.exec()
     finally:
         bridge.stop()
+        window.diagnostics_view.wait_for_shutdown()
+        window.settings_view.wait_for_shutdown()
         instance_guard.close()
