@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from pc_diagnostic.models import Snapshot
 
 try:
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
     from PySide6.QtWidgets import (
         QFrame,
         QHBoxLayout,
@@ -30,6 +30,46 @@ except ImportError:
     QWidget = object  # type: ignore[misc,assignment]
 
 logger = logging.getLogger(__name__)
+
+
+if PYSIDE6_AVAILABLE:
+    class _ScanSignals(QObject):
+        finished = Signal(object)
+
+
+    class _ProcessScan(QRunnable):
+        def __init__(self) -> None:
+            super().__init__()
+            self.signals = _ScanSignals()
+
+        def run(self) -> None:
+            try:
+                procs = []
+                for p in psutil.process_iter(
+                    ["pid", "name", "cpu_percent", "memory_info", "status"]
+                ):
+                    try:
+                        info = p.info
+                        pid = info["pid"]
+                        name = info["name"] or "unknown"
+                        cpu = float(info["cpu_percent"] or 0.0)
+                        mem_bytes = info["memory_info"].rss if info["memory_info"] else 0
+                        mem_mb = mem_bytes / (1024.0 * 1024.0)
+                        status = str(info["status"] or "running")
+                        procs.append((pid, name, cpu, mem_mb, status))
+                    except (
+                        psutil.NoSuchProcess,
+                        psutil.AccessDenied,
+                        psutil.ZombieProcess,
+                    ):
+                        continue
+
+                # Sort primarily by CPU descending
+                procs.sort(key=lambda x: x[2], reverse=True)
+                self.signals.finished.emit(procs)
+            except Exception:
+                logger.warning("Process enumeration unavailable")
+                self.signals.finished.emit(None)
 
 
 class ProcessesView(QWidget):
@@ -51,7 +91,7 @@ class ProcessesView(QWidget):
         if PYSIDE6_AVAILABLE:
             self._proc_timer = QTimer(self)
             self._proc_timer.timeout.connect(self._refresh_process_list)
-            self._proc_timer.start(2000)
+            self._scanning = False
 
     def _init_ui(self) -> None:
         if not PYSIDE6_AVAILABLE:
@@ -117,7 +157,8 @@ class ProcessesView(QWidget):
             return
 
         top_cpu_name = ""
-        top_cpu_val = 0.0
+        top_cpu_val = -1.0
+        top_mem_val = -1.0
         top_mem_name = ""
         top_mem_str = ""
 
@@ -127,45 +168,34 @@ class ProcessesView(QWidget):
                     top_cpu_val = r.value
                     top_cpu_name = r.tags.get("name", "unknown")
             elif r.tags and r.tags.get("type") == "mem_top":
-                if r.metric == "process.memory.used":
+                if r.metric == "process.memory.used" and r.value > top_mem_val:
+                    top_mem_val = r.value
                     top_mem_name = r.tags.get("name", "unknown")
                     top_mem_str = r.tags.get(
                         "mem_str", f"{r.value / (1024 * 1024):.0f} MB"
                     )
 
-        if top_cpu_name:
-            self.lbl_top_cpu.setText(f"{top_cpu_name} · {top_cpu_val:.1f}%")
-        if top_mem_name:
-            self.lbl_top_mem.setText(f"{top_mem_name} · {top_mem_str}")
+        self.lbl_top_cpu.setText(f"{top_cpu_name} · {top_cpu_val:.1f}%" if top_cpu_name else "—")
+        self.lbl_top_mem.setText(f"{top_mem_name} · {top_mem_str}" if top_mem_name else "—")
+
+    def showEvent(self, event: Any) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._proc_timer.start(2000)
+        self._refresh_process_list()
+
+    def hideEvent(self, event: Any) -> None:  # noqa: N802
+        self._proc_timer.stop()
+        super().hideEvent(event)
 
     def _refresh_process_list(self) -> None:
-        """Scan running system processes using psutil and feed to ProcessTableWidget."""
-        if not PYSIDE6_AVAILABLE or psutil is None:
+        if self._scanning or psutil is None:
             return
+        self._scanning = True
+        scan = _ProcessScan()
+        scan.signals.finished.connect(self._apply_scan)
+        QThreadPool.globalInstance().start(scan)
 
-        try:
-            procs = []
-            for p in psutil.process_iter(
-                ["pid", "name", "cpu_percent", "memory_info", "status"]
-            ):
-                try:
-                    info = p.info
-                    pid = info["pid"]
-                    name = info["name"] or "unknown"
-                    cpu = float(info["cpu_percent"] or 0.0)
-                    mem_bytes = info["memory_info"].rss if info["memory_info"] else 0
-                    mem_mb = mem_bytes / (1024.0 * 1024.0)
-                    status = str(info["status"] or "running")
-                    procs.append((pid, name, cpu, mem_mb, status))
-                except (
-                    psutil.NoSuchProcess,
-                    psutil.AccessDenied,
-                    psutil.ZombieProcess,
-                ):
-                    continue
-
-            # Sort primarily by CPU descending
-            procs.sort(key=lambda x: x[2], reverse=True)
-            self.process_table.update_processes(procs)
-        except Exception as e:
-            logger.warning(f"Error gathering process list in ProcessesView: {e}")
+    def _apply_scan(self, rows: Any) -> None:
+        self._scanning = False
+        if self.isVisible():
+            self.process_table.update_processes(rows or [])
