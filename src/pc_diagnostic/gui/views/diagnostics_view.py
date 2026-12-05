@@ -151,12 +151,13 @@ def build_evidence_packet(
         -1.0,
     )
 
+    used_bytes = value(("memory.used", "memory.used_bytes"), -1.0)
     return {
         "snapshot_timestamp": float(snapshot.timestamp),
         "cpu_model": cpu_model,
         "cpu_util": value(("cpu.utilization.total",), 0.0),
         "ram_util": value(("memory.utilization",), 0.0),
-        "ram_used_str": _format_bytes(value(("memory.used", "memory.used_bytes"), 0.0)),
+        "ram_used_str": _format_bytes(used_bytes) if used_bytes >= 0 else "Unavailable",
         "cpu_temp": cpu_temp,
         "gpu_temp": gpu_temp,
         "fan_speed": value(("system.fan.speed", "thermal.fan_speed"), -1.0),

@@ -107,7 +107,7 @@ class PerCoreGridWidget(QFrame):
 
         header_layout.addStretch()
 
-        self.lbl_core_count = QLabel("0 Cores")
+        self.lbl_core_count = QLabel("Per-core readings unavailable")
         self.lbl_core_count.setObjectName("sensors_count")
         header_layout.addWidget(self.lbl_core_count)
         layout.addLayout(header_layout)
@@ -146,7 +146,14 @@ class PerCoreGridWidget(QFrame):
                 except (ValueError, TypeError):
                     continue
 
+        current = {index for index, _ in core_readings}
+        for index in self._cores.keys() - current:
+            cell = self._cores.pop(index)
+            self.grid.removeWidget(cell)
+            cell.hide()
+            cell.deleteLater()
         if not core_readings:
+            self.lbl_core_count.setText("Per-core readings unavailable")
             return
 
         core_readings.sort(key=lambda x: x[0])

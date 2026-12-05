@@ -71,18 +71,18 @@ class StorageNetworkCard(QFrame):
         # --- Storage Section ---
         lbl_storage_hdr = QLabel("Primary Disk")
         lbl_storage_hdr.setObjectName("overview_group_title")
-        self.lbl_storage_used = QLabel("Used: 0 GB")
+        self.lbl_storage_used = QLabel("Used: Unavailable")
         self.lbl_storage_used.setObjectName("overview_detail_label")
 
         self.storage_bar = QProgressBar()
         self.storage_bar.setObjectName("overview_storage_bar")
         self.storage_bar.setRange(0, 100)
-        self.storage_bar.setValue(0)
+        self.storage_bar.hide()
 
         storage_rates_layout = QHBoxLayout()
-        self.lbl_disk_read = QLabel("Read: 0.0 MB/s")
+        self.lbl_disk_read = QLabel("Read: —")
         self.lbl_disk_read.setObjectName("overview_rate_secondary")
-        self.lbl_disk_write = QLabel("Write: 0.0 MB/s")
+        self.lbl_disk_write = QLabel("Write: —")
         self.lbl_disk_write.setObjectName("overview_rate_primary")
         storage_rates_layout.addWidget(self.lbl_disk_read)
         storage_rates_layout.addWidget(self.lbl_disk_write)
@@ -101,13 +101,13 @@ class StorageNetworkCard(QFrame):
         # --- Network Section ---
         lbl_net_hdr = QLabel("Network Bandwidth")
         lbl_net_hdr.setObjectName("overview_group_title")
-        self.lbl_net_rates = QLabel("Active")
+        self.lbl_net_rates = QLabel("Unavailable")
         self.lbl_net_rates.setObjectName("overview_detail_label")
 
         net_rates_layout = QHBoxLayout()
-        self.lbl_net_rx = QLabel("Down: 0.0 KB/s")
+        self.lbl_net_rx = QLabel("Down: —")
         self.lbl_net_rx.setObjectName("overview_rate_secondary")
-        self.lbl_net_tx = QLabel("Up: 0.0 KB/s")
+        self.lbl_net_tx = QLabel("Up: —")
         self.lbl_net_tx.setObjectName("overview_rate_primary")
         net_rates_layout.addWidget(self.lbl_net_rx)
         net_rates_layout.addWidget(self.lbl_net_tx)
@@ -166,25 +166,21 @@ class StorageNetworkCard(QFrame):
                 rates["net_sent"][source] += float(r.value)
                 seen.add(("net_sent", source))
 
-        if disk_usage:
-            # macOS splits its startup disk into a sealed system volume at `/`
-            # and the writable user-data volume below. Display the latter as
-            # the primary disk; other platforms continue to prefer `/`.
-            usage = (
-                disk_usage.get("/System/Volumes/Data")
-                or disk_usage.get("/")
-                or next(iter(disk_usage.values()))
-            )
-            used = usage.get("used", 0.0)
-            total = usage.get("total", 0.0)
-            if total > 0:
-                self.lbl_storage_used.setText(
-                    f"Used: {format_bytes_size(used)} / {format_bytes_size(total)}"
-                )
-                percent = usage.get("percent", (used / total) * 100.0)
-                self.storage_bar.setValue(round(max(0.0, min(100.0, percent))))
-            else:
-                self.lbl_storage_used.setText(f"Used: {format_bytes_size(used)}")
+        usage = (disk_usage.get("/System/Volumes/Data") or disk_usage.get("/")
+                 or next(iter(disk_usage.values()), {}))
+        used, total = usage.get("used"), usage.get("total")
+        capacity = format_bytes_size(used) if used is not None else "Unavailable"
+        if total is not None and total > 0:
+            capacity += f" / {format_bytes_size(total)}"
+        self.lbl_storage_used.setText(f"Used: {capacity}")
+        percent = usage.get("percent")
+        if percent is None and total and used is not None:
+            percent = used / total * 100
+        self.storage_bar.setVisible(percent is not None)
+        if percent is not None:
+            self.storage_bar.setValue(round(max(0.0, min(100.0, percent))))
+        network_present = any(key in {"net_recv", "net_sent"} for key, _ in seen)
+        self.lbl_net_rates.setText("Measured" if network_present else "Unavailable")
 
         labels = (
             ("disk_read", self.lbl_disk_read, "Read"),
@@ -196,3 +192,5 @@ class StorageNetworkCard(QFrame):
             source = "canonical" if (key, "canonical") in seen else "legacy"
             if (key, source) in seen:
                 label.setText(f"{prefix}: {format_bytes_speed(rates[key][source])}")
+            else:
+                label.setText(f"{prefix}: —")

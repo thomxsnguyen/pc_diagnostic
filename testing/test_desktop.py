@@ -73,7 +73,6 @@ def test_gamer(ui):
     shot(ui, "gamer-sensors")
 
 
-@pytest.mark.xfail(strict=True, reason="U1: no core readings rendered as a physical count of zero")
 def test_unknown_core_count(ui):
     click(ui, "Sensors")
     assert "0 Cores" not in labels(ui)
@@ -182,7 +181,6 @@ def test_provider_recovery(ui, qtbot, monkeypatch, failure):
     assert "Local rules" in report and "QA Renderer" in report
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="U3: missing byte count is rendered as measured zero")
 def test_missing_memory_bytes(ui, qtbot):
     click(ui, "AI Studio")
     click(ui, "Run diagnosis")

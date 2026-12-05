@@ -25,7 +25,7 @@ def test_missing_sensor_snapshot_degrades_without_exception(qtbot: Any) -> None:
     sensors._on_snapshot(empty_snapshot)
     hud.update_snapshot(empty_snapshot)
 
-    assert sensors.core_grid.lbl_core_count.text() == "0 Cores"
+    assert sensors.core_grid.lbl_core_count.text() == "Per-core readings unavailable"
     assert sensors.thermal_matrix.table.rowCount() == 0
     assert "No active fans" in sensors.fans_volts_card.lbl_no_fans.text()
     assert hud.cpu_label.text() == "CPU  N/A"
