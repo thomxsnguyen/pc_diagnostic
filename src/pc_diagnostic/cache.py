@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import logging
 import time
 from collections import deque
+from collections.abc import Callable
 from threading import Lock
 
 from pc_diagnostic.models import CacheHealth, Snapshot
+
+logger = logging.getLogger(__name__)
 
 
 class RollingCache:
@@ -12,6 +16,7 @@ class RollingCache:
         self._maxlen = maxlen
         self._lock = Lock()
         self._deque: deque[Snapshot] = deque(maxlen=maxlen)
+        self._listeners: set[Callable[[], None]] = set()
         self._last_updated: float = 0.0
 
     def push(self, snapshot: Snapshot) -> None:
@@ -19,6 +24,20 @@ class RollingCache:
         with self._lock:
             self._deque.append(snapshot)
             self._last_updated = time.time()
+            listeners = tuple(self._listeners)
+        for listener in listeners:
+            try:
+                listener()
+            except Exception:
+                logger.exception("Snapshot notification failed")
+
+    def subscribe(self, listener: Callable[[], None]) -> None:
+        with self._lock:
+            self._listeners.add(listener)
+
+    def unsubscribe(self, listener: Callable[[], None]) -> None:
+        with self._lock:
+            self._listeners.discard(listener)
 
     def latest(self) -> Snapshot | None:
         """Return the most recent snapshot, or None if the cache is empty."""

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import time
+from math import ceil
+from threading import Lock
 from typing import TYPE_CHECKING, Any
 
 from pc_diagnostic.alerts.evaluator import AlertEvaluator
@@ -16,7 +18,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 try:
-    from PySide6.QtCore import QObject, QTimer, Signal
+    from PySide6.QtCore import QObject, Qt, QTimer, Signal
 
     PYSIDE6_AVAILABLE = True
 except ImportError:
@@ -48,6 +50,7 @@ class TelemetryBridge(QObject):
     to Qt's reactive UI event loop.
     """
 
+    _snapshot_ready = Signal()
     snapshot_updated = Signal(object)
     alert_triggered = Signal(object)
     active_alerts_count_changed = Signal(int)
@@ -70,7 +73,19 @@ class TelemetryBridge(QObject):
         self._is_active: bool = False
         self._last_snapshot: Snapshot | None = None
 
+        self._notification_lock = Lock()
+        self._queued = False
+        self._last_delivery = 0.0
+        self._interval_ms = 1000
+        self._delivery_timer: Any = None
         if PYSIDE6_AVAILABLE:
+            self._snapshot_ready.connect(
+                self._consume_notification, Qt.ConnectionType.QueuedConnection
+            )
+            self._delivery_timer = QTimer(self)
+            self._delivery_timer.setSingleShot(True)
+            self._delivery_timer.setTimerType(Qt.TimerType.PreciseTimer)
+            self._delivery_timer.timeout.connect(self._publish_latest)
             self._timer = QTimer(self)
             self._timer.timeout.connect(self._on_tick)
 
@@ -88,8 +103,11 @@ class TelemetryBridge(QObject):
 
     def start(self, interval_ms: int = 1000) -> None:
         """Start the periodic UI state synchronization timer."""
+        self._interval_ms = interval_ms
+        self._last_delivery = 0.0
         self._is_active = True
         if self._timer is not None:
+            self._cache.subscribe(self._queue_notification)
             self._timer.start(interval_ms)
             # Trigger immediate first tick
             self._on_tick()
@@ -99,7 +117,9 @@ class TelemetryBridge(QObject):
         """Stop the UI update timer."""
         self._is_active = False
         if self._timer is not None:
+            self._cache.unsubscribe(self._queue_notification)
             self._timer.stop()
+            self._delivery_timer.stop()
         logger.debug("TelemetryBridge stopped")
 
     def update_rule_threshold(
@@ -151,15 +171,41 @@ class TelemetryBridge(QObject):
             )
             self.active_alerts_count_changed.emit(firing_count)
 
+    def _queue_notification(self) -> None:
+        # Called by the producer; only the GUI thread touches widgets and timers.
+        with self._notification_lock:
+            if self._queued:
+                return
+            self._queued = True
+        self._snapshot_ready.emit()
+
+    def _consume_notification(self) -> None:
+        with self._notification_lock:
+            self._queued = False
+        if self._is_active:
+            self._publish_latest()
+
+    def _publish_latest(self) -> None:
+        snapshot = self._cache.latest()
+        if snapshot is None or snapshot is self._last_snapshot:
+            return
+        now = time.monotonic()
+        remaining_ms = self._interval_ms - (now - self._last_delivery) * 1000
+        if self._is_active and remaining_ms > 0 and self._delivery_timer is not None:
+            if not self._delivery_timer.isActive():
+                self._delivery_timer.start(ceil(remaining_ms))
+            return
+        self._last_delivery = now
+        self._last_snapshot = snapshot
+        self.snapshot_updated.emit(snapshot)
+
     def _on_tick(self) -> None:
         """Internal timer callback executing on the Qt main UI thread."""
         try:
             now = time.time()
             # 1. Fetch latest snapshot
             latest_snap = self._cache.latest()
-            if latest_snap is not None and latest_snap is not self._last_snapshot:
-                self._last_snapshot = latest_snap
-                self.snapshot_updated.emit(latest_snap)
+            self._publish_latest()
 
             # 2. Fetch cache health
             health = self._cache.health()

@@ -110,3 +110,35 @@ class TestTelemetryBridge(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_worker_push_reaches_gui_before_heartbeat_and_coalesces(qtbot):
+    from PySide6.QtCore import QThread
+
+    cache = RollingCache()
+    bridge = TelemetryBridge(cache)
+    received = []
+    bridge.snapshot_updated.connect(
+        lambda sample: received.append((sample, QThread.currentThread()))
+    )
+    bridge.start(5000)
+    samples = [Snapshot(float(i), []) for i in range(3)]
+
+    def push_burst():
+        for sample in samples:
+            cache.push(sample)
+
+    try:
+        producer = Thread(target=push_burst)
+        producer.start()
+        producer.join()
+        qtbot.waitUntil(lambda: bool(received), timeout=1000)
+        assert received == [(samples[-1], bridge.thread())]
+        cache.push(Snapshot(4, []))
+        qtbot.wait(20)
+        assert len(received) == 1
+    finally:
+        bridge.stop()
+    cache.push(Snapshot(5, []))
+    qtbot.wait(20)
+    assert len(received) == 1
