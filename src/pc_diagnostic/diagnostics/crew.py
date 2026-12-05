@@ -1,6 +1,7 @@
 import logging
 import os
 from datetime import datetime
+from importlib.util import find_spec
 from typing import Any, Protocol
 
 from pc_diagnostic.credentials import (
@@ -19,13 +20,7 @@ class CredentialTokenResolver(Protocol):
     def get_token(self, provider: AIProvider) -> str | None: ...
 
 
-# Try to import CrewAI components for AI diagnostics
-try:
-    from crewai import LLM, Agent, Crew, Process, Task
-
-    CREWAI_AVAILABLE = True
-except ImportError:
-    CREWAI_AVAILABLE = False
+CREWAI_AVAILABLE = find_spec("crewai") is not None
 
 
 def _percent(value: float) -> str:
@@ -264,6 +259,8 @@ def run_diagnosis(
         return LocalDiagnosticAnalyzer().analyze(evidence_packet)
 
     try:
+        from crewai import LLM, Agent, Crew, Process, Task
+
         # Construct a text string representing the telemetry snapshot evidence
         evidence_str = (
             f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"

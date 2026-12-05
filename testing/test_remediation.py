@@ -48,3 +48,46 @@ def test_empty_model_response_uses_local_report(monkeypatch, response):
     monkeypatch.setattr(crew, "kickoff", lambda: response)
     _install_fake_crewai(monkeypatch, crew)
     assert "Local rules" in run_diagnosis({}, AIProvider.OPENAI, StubCredentialService("qa"))
+
+
+def test_startup_defers_optional_ai_sdk():
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, "-c",
+                    "import sys; import pc_diagnostic.gui.app; assert 'crewai' not in sys.modules"],
+                   check=True)
+
+
+def test_missing_gauges(qtbot):
+    from pc_diagnostic.gui.views.overview_view import OverviewView
+    view = OverviewView(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(view)
+    view._on_snapshot(Snapshot(1, [MetricReading("cpu.utilization.total", 0, MetricUnit.PERCENT, "QA")]))
+    assert view.cpu_gauge.value == 0
+    assert view.thermal_gauge.value is None
+    view._on_snapshot(Snapshot(2, []))
+    assert view.cpu_gauge.value is None
+
+
+def test_process_banner_uses_largest_and_clears(qtbot):
+    from pc_diagnostic.gui.views.processes_view import ProcessesView
+    view = ProcessesView(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(view)
+    readings = [MetricReading("process.memory.used", size, MetricUnit.BYTES, "QA",
+                              {"name": name, "type": "mem_top"})
+                for size, name in [(9000000, "QA large"), (1000, "QA small")]]
+    view._on_snapshot(Snapshot(1, readings))
+    assert "QA large" in view.lbl_top_mem.text()
+    view._on_snapshot(Snapshot(2, []))
+    assert view.lbl_top_mem.text() == "—"
+
+
+def test_hidden_process_page_does_not_scan(qtbot, monkeypatch):
+    import psutil
+    from pc_diagnostic.gui.views.processes_view import ProcessesView
+    calls = []
+    monkeypatch.setattr(psutil, "process_iter", lambda *args: calls.append(True) or [])
+    view = ProcessesView(TelemetryBridge(RollingCache()))
+    qtbot.addWidget(view)
+    qtbot.wait(2200)
+    assert not calls

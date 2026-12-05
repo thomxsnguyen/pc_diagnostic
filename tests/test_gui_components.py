@@ -21,7 +21,7 @@ class TestGuiComponents(unittest.TestCase):
     def test_radial_gauge_values_and_clamping(self) -> None:
         gauge = RadialGaugeWidget(title="CPU Load", unit="%", min_val=0, max_val=100)
         self.assertEqual(gauge.title, "CPU Load")
-        self.assertEqual(gauge.value, 0.0)
+        self.assertIsNone(gauge.value)
 
         gauge.set_value(45.0, subtitle="2.4 GHz")
         self.assertEqual(gauge.value, 45.0)

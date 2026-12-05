@@ -34,7 +34,7 @@ class RadialGaugeWidget(QWidget):
         self._unit = unit
         self._min_val = min_val
         self._max_val = max_val
-        self._value = 0.0
+        self._value: float | None = None
         self._subtitle = ""
         self._threshold_warning = threshold_warning
         self._threshold_critical = threshold_critical
@@ -48,16 +48,16 @@ class RadialGaugeWidget(QWidget):
         self._color_subtitle = QColor("#A6ABB3") if PYSIDE6_AVAILABLE else None
 
     @property
-    def value(self) -> float:
+    def value(self) -> float | None:
         return self._value
 
     @property
     def title(self) -> str:
         return self._title
 
-    def set_value(self, val: float, subtitle: str | None = None) -> None:
+    def set_value(self, val: float | None, subtitle: str | None = None) -> None:
         """Update gauge value and optional subtitle, triggering a repaint."""
-        self._value = max(self._min_val, min(self._max_val, val))
+        self._value = max(self._min_val, min(self._max_val, val)) if val is not None else None
         if subtitle is not None:
             self._subtitle = subtitle
         if PYSIDE6_AVAILABLE and hasattr(self, "update"):
@@ -84,6 +84,8 @@ class RadialGaugeWidget(QWidget):
         self.update()
 
     def _get_active_color(self) -> Any:
+        if self._value is None:
+            return self._color_track
         if self._value >= self._threshold_critical:
             return self._color_critical
         elif self._value >= self._threshold_warning:
@@ -130,7 +132,7 @@ class RadialGaugeWidget(QWidget):
         # 2. Draw Active Value Arc
         norm_val = (
             (self._value - self._min_val) / (self._max_val - self._min_val)
-            if self._max_val > self._min_val
+            if self._value is not None and self._max_val > self._min_val
             else 0.0
         )
         value_span = total_span * norm_val
@@ -163,6 +165,7 @@ class RadialGaugeWidget(QWidget):
         val_font.setBold(True)
         painter.setFont(val_font)
         val_str = (
+            "—" if self._value is None else
             f"{self._value:.0f}{self._unit}"
             if self._unit == "%"
             else f"{self._value:.1f}{self._unit}"

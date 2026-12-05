@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import crewai
 
 from pc_diagnostic.credentials import (
     AIProvider,
@@ -59,21 +60,21 @@ def _install_fake_crewai(
     captured_tasks: list[dict[str, Any]] | None = None,
 ) -> None:
     monkeypatch.setattr(crew_module, "CREWAI_AVAILABLE", True)
-    monkeypatch.setattr(crew_module, "LLM", lambda **kwargs: kwargs)
+    monkeypatch.setattr(crewai, "LLM", lambda **kwargs: kwargs)
 
     def build_agent(**kwargs: Any) -> object:
         fake_crew.llm_args = kwargs["llm"]
         return object()
 
-    monkeypatch.setattr(crew_module, "Agent", build_agent)
+    monkeypatch.setattr(crewai, "Agent", build_agent)
 
     def build_task(**kwargs: Any) -> object:
         if captured_tasks is not None:
             captured_tasks.append(kwargs)
         return object()
 
-    monkeypatch.setattr(crew_module, "Task", build_task)
-    monkeypatch.setattr(crew_module, "Crew", lambda **_kwargs: fake_crew)
+    monkeypatch.setattr(crewai, "Task", build_task)
+    monkeypatch.setattr(crewai, "Crew", lambda **_kwargs: fake_crew)
 
 
 def _healthy_evidence() -> dict[str, Any]:
@@ -150,7 +151,7 @@ def test_missing_credentials_use_local_analyzer(
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr(crew_module, "CREWAI_AVAILABLE", True)
     monkeypatch.setattr(
-        crew_module,
+        crewai,
         "Crew",
         lambda **_kwargs: pytest.fail("CrewAI should not run without a token"),
     )
@@ -290,7 +291,7 @@ def test_sensor_child_during_diagnosis(
 
 @pytest.mark.parametrize("provider", list(AIProvider))
 def test_installed_client_accepts_dummy_key(provider: AIProvider) -> None:
-    client = crew_module.LLM(
+    client = crewai.LLM(
         model=crew_module.PROVIDER_MODELS[provider], api_key="offline-test-key"
     )
     assert client.api_key == "offline-test-key"

@@ -275,6 +275,7 @@ class OverviewView(QWidget):
         if not PYSIDE6_AVAILABLE or snapshot is None:
             return
 
+        cpu_load = memory_load = temperature = None
         cpu_freq_mhz = 0.0
         ram_used_gb = 0.0
         ram_total_gb = 0.0
@@ -282,12 +283,9 @@ class OverviewView(QWidget):
         for r in snapshot.readings:
             # CPU
             if r.metric == "cpu.utilization.total":
-                self.cpu_gauge.set_value(r.value)
+                cpu_load = r.value
             elif r.metric == "cpu.frequency.current":
                 cpu_freq_mhz = r.value / 1e6 if r.value > 1e4 else r.value
-                self.cpu_gauge.set_value(
-                    self.cpu_gauge.value, subtitle=f"{cpu_freq_mhz:.0f} MHz"
-                )
             elif r.metric in ("system.info.cpu_model", "cpu.model"):
                 model_str = "Generic CPU"
                 if r.tags:
@@ -296,7 +294,7 @@ class OverviewView(QWidget):
 
             # Memory
             elif r.metric == "memory.utilization":
-                self.mem_gauge.set_value(r.value)
+                memory_load = r.value
             elif r.metric in ("memory.used", "memory.used_bytes"):
                 ram_used_gb = r.value / (1024.0**3)
             elif r.metric in ("memory.total", "memory.total_bytes"):
@@ -309,7 +307,7 @@ class OverviewView(QWidget):
                 "thermal.cpu.package_temp",
                 "system.temperature.cpu",
             ]:
-                self.thermal_gauge.set_value(r.value, subtitle="CPU Die / Package")
+                temperature = r.value
 
             # System Info
             elif r.metric == "system.info.os_version":
@@ -322,11 +320,10 @@ class OverviewView(QWidget):
                 mins = int((r.value % 3600) // 60)
                 self.lbl_uptime.setText(f"Uptime {hours}h {mins}m")
 
-        if ram_used_gb > 0 and ram_total_gb > 0:
-            self.mem_gauge.set_value(
-                self.mem_gauge.value,
-                subtitle=f"{ram_used_gb:.1f} / {ram_total_gb:.1f} GB",
-            )
+        self.cpu_gauge.set_value(cpu_load, f"{cpu_freq_mhz:.0f} MHz" if cpu_freq_mhz else "")
+        memory_detail = f"{ram_used_gb:.1f} / {ram_total_gb:.1f} GB" if ram_used_gb and ram_total_gb else ""
+        self.mem_gauge.set_value(memory_load, memory_detail)
+        self.thermal_gauge.set_value(temperature, "CPU Die / Package" if temperature is not None else "")
 
         # Update chart, I/O card, and top processes table
         self.chart.update_from_snapshot(snapshot)
