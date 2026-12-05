@@ -28,12 +28,16 @@ except ImportError:
     CREWAI_AVAILABLE = False
 
 
+def _percent(value: float) -> str:
+    return f"{value:.1f}%" if value >= 0 else "Unavailable"
+
+
 class LocalDiagnosticAnalyzer:
     """Fallback local diagnostic analyzer when AI/CrewAI are unavailable."""
 
     def analyze(self, evidence: dict[str, Any]) -> str:
-        cpu_util = evidence.get("cpu_util", 0.0)
-        ram_util = evidence.get("ram_util", 0.0)
+        cpu_util = evidence.get("cpu_util", -1.0)
+        ram_util = evidence.get("ram_util", -1.0)
         cpu_temp = evidence.get("cpu_temp", -1.0)
         gpu_temp = evidence.get("gpu_temp", -1.0)
         active_incidents = evidence.get("active_incidents", [])
@@ -111,7 +115,14 @@ class LocalDiagnosticAnalyzer:
         elif condition_count == 1:
             status = "WARNING"
 
-        if status == "HEALTHY":
+        if not issues and (cpu_util < 0 or ram_util < 0):
+            status = "INSUFFICIENT DATA"
+            issues.append("CPU or memory utilization was unavailable in this sample.")
+            recommendations.append("Wait for a fresh telemetry sample and run the diagnosis again.")
+
+        if status == "INSUFFICIENT DATA":
+            executive_summary = "This snapshot is incomplete. Overall health cannot be determined."
+        elif status == "HEALTHY":
             executive_summary = (
                 "The available readings are within the diagnostic thresholds. "
                 "Review trends if symptoms persist."
@@ -152,8 +163,8 @@ class LocalDiagnosticAnalyzer:
             "| Metric | Current Reading |",
             "|:--|--:|",
             f"| Processor | {evidence.get('cpu_model', 'Unknown')} |",
-            f"| CPU utilization | {cpu_util:.1f}% |",
-            f"| Memory utilization | {ram_util:.1f}% |",
+            f"| CPU utilization | {_percent(cpu_util)} |",
+            f"| Memory utilization | {_percent(ram_util)} |",
             f"| Memory used | {evidence.get('ram_used_str', 'N/A')} |",
         ]
 
@@ -256,8 +267,8 @@ def run_diagnosis(
         # Construct a text string representing the telemetry snapshot evidence
         evidence_str = (
             f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"
-            f"CPU Total Utilization: {evidence_packet.get('cpu_util', 0.0):.1f}%\n"
-            f"RAM Total Utilization: {evidence_packet.get('ram_util', 0.0):.1f}%\n"
+            f"CPU Total Utilization: {_percent(evidence_packet.get('cpu_util', -1.0))}\n"
+            f"RAM Total Utilization: {_percent(evidence_packet.get('ram_util', -1.0))}\n"
             f"RAM Used: {evidence_packet.get('ram_used_str', 'N/A')}\n"
             f"CPU Temp: {evidence_packet.get('cpu_temp', -1.0)} C\n"
             f"GPU Temp: {evidence_packet.get('gpu_temp', -1.0)} C\n"
@@ -268,7 +279,7 @@ def run_diagnosis(
         )
 
         analyst = Agent(
-            llm=LLM(model=PROVIDER_MODELS[selected_provider], api_key=token),
+            llm=LLM(model=PROVIDER_MODELS[selected_provider], api_key=token, timeout=30),
             role="Senior Systems Performance Analyst",
             goal=(
                 "Analyze system telemetry data to diagnose "
@@ -280,6 +291,7 @@ def run_diagnosis(
                 "and process misbehaviors."
             ),
             allow_delegation=False,
+            max_iter=3,
             verbose=False,
         )
 
@@ -296,7 +308,9 @@ def run_diagnosis(
                 "Reading table, '## Findings & Risk Assessment', and "
                 "'## Recommended Actions'. Number findings and actions, "
                 "prioritize the highest-impact item first, and do not invent "
-                "telemetry that is absent from the evidence."
+                "telemetry that is absent from the evidence. Label interpretations as hypotheses. "
+                "Recommend reversible checks. Avoid destructive commands, disabling protection, "
+                "firmware changes, and opening powered equipment."
             ),
             expected_output=(
                 "A concise, decision-ready markdown diagnostic report that "
@@ -314,7 +328,11 @@ def run_diagnosis(
 
         result = crew.kickoff()
         # crew.kickoff() can return a CrewOutput object; convert to string
-        return str(result)
+        report = str(result).strip() if result is not None else ""
+        if report:
+            return report
+        logger.warning("Provider returned an empty diagnostic report")
+        return LocalDiagnosticAnalyzer().analyze(evidence_packet)
     except Exception:
         logger.warning("CrewAI execution failed; falling back to local analysis")
 

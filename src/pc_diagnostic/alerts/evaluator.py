@@ -1,4 +1,5 @@
 import logging
+import math
 
 from pc_diagnostic.alerts.models import AlertRule, Incident, IncidentState
 from pc_diagnostic.models import Snapshot
@@ -31,7 +32,10 @@ class AlertEvaluator:
             old_state = incident.state
 
             # If the metric is not available and not cache.staleness, skip evaluation
-            if rule.metric not in metrics:
+            if rule.metric not in metrics or not math.isfinite(metrics[rule.metric]):
+                if incident.state == IncidentState.PENDING:
+                    incident.state = IncidentState.NORMAL
+                    incident.first_triggered_at = None
                 continue
 
             value = metrics[rule.metric]

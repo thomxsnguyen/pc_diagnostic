@@ -155,8 +155,8 @@ def build_evidence_packet(
     return {
         "snapshot_timestamp": float(snapshot.timestamp),
         "cpu_model": cpu_model,
-        "cpu_util": value(("cpu.utilization.total",), 0.0),
-        "ram_util": value(("memory.utilization",), 0.0),
+        "cpu_util": value(("cpu.utilization.total",), -1.0),
+        "ram_util": value(("memory.utilization",), -1.0),
         "ram_used_str": _format_bytes(used_bytes) if used_bytes >= 0 else "Unavailable",
         "cpu_temp": cpu_temp,
         "gpu_temp": gpu_temp,
@@ -230,11 +230,11 @@ if PYSIDE6_AVAILABLE:
                 self.status_updated.emit("Running diagnostic analysis…")
                 self.progress_percent.emit(35)
                 report = self._diagnosis_runner(self.evidence)
-            except Exception as exc:
-                logger.exception("Diagnostic worker failed")
+            except Exception:
+                logger.warning("Diagnostic worker failed")
                 report = (
                     "# Diagnosis Error\n\n"
-                    f"The diagnostic engine could not complete: `{exc}`"
+                    "The diagnostic engine could not complete. Try running it again."
                 )
                 self.status_updated.emit("Diagnosis failed")
             else:
@@ -449,6 +449,9 @@ class DiagnosticsView(QWidget):
         self._populate_evidence_tree(self._evidence)
         self._report_markdown = ""
         self.report_view.clear()
+        self.copy_button.setEnabled(False)
+        self.save_pdf_button.setEnabled(False)
+        self.recommendation_categories.setText("Analysis in progress…")
         self._style_health_badge(None)
         self.run_button.setEnabled(False)
         self.progress_bar.setRange(0, 0)
@@ -495,10 +498,12 @@ class DiagnosticsView(QWidget):
             worker.deleteLater()
 
     @staticmethod
-    def _calculate_health_score(evidence: dict[str, Any]) -> int:
+    def _calculate_health_score(evidence: dict[str, Any]) -> int | None:
         score = 100.0
         cpu = float(evidence.get("cpu_util", 0.0))
         memory = float(evidence.get("ram_util", 0.0))
+        if cpu < 0 or memory < 0:
+            return None
         hottest = max(
             float(evidence.get("cpu_temp", -1.0)),
             float(evidence.get("gpu_temp", -1.0)),
@@ -614,7 +619,7 @@ class DiagnosticsView(QWidget):
     @staticmethod
     def _format_percent(value: Any) -> str:
         try:
-            return f"{float(value):.1f}%"
+            return f"{float(value):.1f}%" if float(value) >= 0 else "Unavailable"
         except (TypeError, ValueError):
             return "Unavailable"
 

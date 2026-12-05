@@ -90,7 +90,7 @@ def test_worker_emits_progress_and_report(qtbot: Any) -> None:
 
 def test_worker_returns_markdown_error(qtbot: Any) -> None:
     def fail(_evidence: dict[str, object]) -> str:
-        raise RuntimeError("offline")
+        raise RuntimeError("private-provider-details")
 
     worker = DiagnosticWorkerThread({}, diagnosis_runner=fail)
     with qtbot.waitSignal(worker.diagnosis_finished, timeout=2000) as signal:
@@ -98,7 +98,8 @@ def test_worker_returns_markdown_error(qtbot: Any) -> None:
     worker.wait(2000)
 
     assert "Diagnosis Error" in signal.args[0]
-    assert "offline" in signal.args[0]
+    assert "private-provider-details" not in signal.args[0]
+    assert "Try running it again" in signal.args[0]
 
 
 def test_view_runs_without_blocking_and_exports(qtbot: Any, tmp_path: Path) -> None:

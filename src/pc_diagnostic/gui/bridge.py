@@ -68,7 +68,7 @@ class TelemetryBridge(QObject):
         self._evaluator = evaluator or AlertEvaluator(list(DEFAULT_ALERT_RULES))
         self._timer: Any = None
         self._is_active: bool = False
-        self._last_snapshot_ts: float = 0.0
+        self._last_snapshot: Snapshot | None = None
 
         if PYSIDE6_AVAILABLE:
             self._timer = QTimer(self)
@@ -157,8 +157,8 @@ class TelemetryBridge(QObject):
             now = time.time()
             # 1. Fetch latest snapshot
             latest_snap = self._cache.latest()
-            if latest_snap is not None:
-                self._last_snapshot_ts = latest_snap.timestamp
+            if latest_snap is not None and latest_snap is not self._last_snapshot:
+                self._last_snapshot = latest_snap
                 self.snapshot_updated.emit(latest_snap)
 
             # 2. Fetch cache health
