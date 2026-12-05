@@ -36,6 +36,7 @@ if PYSIDE6_AVAILABLE:
         QLabel,
         QMainWindow,
         QPushButton,
+        QScrollArea,
         QStackedWidget,
         QVBoxLayout,
         QWidget,
@@ -67,7 +68,7 @@ class MainWindow(QMainWindow):
         self.credential_service = credential_service or CredentialService()
 
         self.setWindowTitle("PC Diagnostic — Telemetry & AI Diagnostic Monitor")
-        self.setFixedSize(1280, 900)
+        self.resize(1280, 900)
 
         self._init_ui()
         self._connect_signals()
@@ -117,7 +118,11 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.diagnostics_view)  # Index 4
         self.stack.addWidget(self.settings_view)  # Index 5
 
-        body_layout.addWidget(self.stack, stretch=1)
+        content = QScrollArea(self)
+        content.setWidgetResizable(True)
+        content.setFrameShape(QScrollArea.Shape.NoFrame)
+        content.setWidget(self.stack)
+        body_layout.addWidget(content, stretch=1)
         root_layout.addLayout(body_layout, stretch=1)
 
     def _build_header(self) -> QWidget:

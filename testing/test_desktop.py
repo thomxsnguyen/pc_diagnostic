@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractButton, QApplication, QFileDialog, QLabe
 from desktop_fixture import make_window
 
 LEFT = Qt.MouseButton.LeftButton
-EVIDENCE = Path(__file__).resolve().parent / "screenshots"
+EVIDENCE = Path(__file__).resolve().parent / "remediation" / "screenshots" / "after"
 
 
 @pytest.fixture
@@ -150,13 +150,13 @@ def test_unpredictable(ui, qtbot):
     qtbot.waitUntil(lambda: completed(ui), timeout=30000)
 
 
-@pytest.mark.xfail(strict=True, reason="U2: fixed window cannot shrink")
 def test_smaller_window(ui):
-    initial = ui.size()
     ui.resize(1000, 700)
     QApplication.processEvents()
     shot(ui, "resize-attempt")
-    assert ui.width() < initial.width() and ui.height() < initial.height()
+    assert (ui.width(), ui.height()) == (1000, 700)
+    click(ui, "AI Studio")
+    assert button(ui, "Run diagnosis").isVisible()
 
 
 @pytest.mark.parametrize("failure", [RuntimeError("QA provider rejected request"),
@@ -196,10 +196,10 @@ def test_missing_io(ui):
     assert "Down: —" in labels(ui)
 
 
-def test_filtered_count(ui):
+def test_filtered_count(ui, qtbot):
     click(ui, "Processes")
     QTest.keyClicks(visible(ui, QLineEdit)[0], "Renderer")
-    assert "1 Process" in labels(ui)
+    qtbot.waitUntil(lambda: "1 Process" in labels(ui))
 
 
 def test_pdf_invalid_destination(ui, qtbot, tmp_path):

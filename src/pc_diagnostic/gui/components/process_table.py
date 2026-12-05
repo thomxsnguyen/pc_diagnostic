@@ -139,7 +139,8 @@ class ProcessTableWidget(QWidget):
             else:
                 self.table.setRowHidden(row, True)
 
-        self.lbl_process_count.setText(f"{visible_count} Processes")
+        noun = "Process" if visible_count == 1 else "Processes"
+        self.lbl_process_count.setText(f"{visible_count} {noun}")
 
     def update_processes(
         self,

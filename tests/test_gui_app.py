@@ -28,7 +28,8 @@ class TestGuiApp(unittest.TestCase):
             window.windowTitle(), "PC Diagnostic — Telemetry & AI Diagnostic Monitor"
         )
         self.assertEqual((window.width(), window.height()), (1280, 900))
-        self.assertEqual(window.minimumSize(), window.maximumSize())
+        window.resize(1000, 700)
+        self.assertEqual((window.width(), window.height()), (1000, 700))
         self.assertEqual(window.stack.count(), 6)
         self.assertIsNone(window.findChild(QWidget, "app_version_badge"))
 

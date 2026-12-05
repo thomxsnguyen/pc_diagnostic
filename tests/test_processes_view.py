@@ -44,7 +44,7 @@ class TestProcessesView(unittest.TestCase):
 
             # Test search filtering by process name
             widget._on_search_changed("chrome")
-            self.assertEqual(widget.lbl_process_count.text(), "1 Processes")
+            self.assertEqual(widget.lbl_process_count.text(), "1 Process")
             for r in range(widget.table.rowCount()):
                 name = widget.table.item(r, 1).text().lower()
                 if "chrome" in name:
@@ -54,7 +54,7 @@ class TestProcessesView(unittest.TestCase):
 
             # Test search filtering by PID
             widget._on_search_changed("101")
-            self.assertEqual(widget.lbl_process_count.text(), "1 Processes")
+            self.assertEqual(widget.lbl_process_count.text(), "1 Process")
             for r in range(widget.table.rowCount()):
                 pid_str = widget.table.item(r, 0).text()
                 if pid_str == "101":

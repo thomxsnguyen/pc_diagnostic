@@ -31,7 +31,7 @@ def test_process_table_sorts_numerically_and_filters(qtbot: Any) -> None:
     widget.table.sortItems(2, Qt.SortOrder.DescendingOrder)
     assert widget.table.item(0, 2).text() == "100.0%"
     widget.search_input.setText("medium")
-    assert widget.lbl_process_count.text() == "1 Processes"
+    assert widget.lbl_process_count.text() == "1 Process"
 
 
 def test_process_termination_routes_term_and_kill(
