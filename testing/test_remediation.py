@@ -182,3 +182,16 @@ def test_thermal_dropout_preserves_history_and_excludes_rpm(qtbot):
     assert matrix.table.rowCount() == 1
     assert matrix.table.item(0, 2).text() == "Unavailable"
     assert "76" in matrix.table.item(0, 4).text()
+
+
+def test_history_gaps_do_not_become_zero(qtbot):
+    from pc_diagnostic.gui.components.timeseries_chart import TimeSeriesChart
+
+    chart = TimeSeriesChart()
+    qtbot.addWidget(chart)
+    chart.update_from_snapshot(Snapshot(1, []))
+    assert chart._series["disk.io.read_bytes"]["values"][-1] is None
+    chart.update_from_snapshot(
+        Snapshot(2, [MetricReading("disk.io.read_bytes", 0, MetricUnit.BYTES, "QA")])
+    )
+    assert chart._series["disk.io.read_bytes"]["values"][-1] == 0

@@ -266,3 +266,27 @@ def test_stale_header(ui):
 
     ui.bridge.cache_health_changed.emit(CacheHealth(3, 300, 1.0, 20.0))
     assert any("stale" in label.lower() for label in labels(ui))
+
+
+def test_provider_recovers_on_next_request(ui, qtbot, monkeypatch):
+    from desktop_fixture import EmptyVault
+
+    from tests.test_diagnostic_credentials import FakeCrew, _install_fake_crewai
+
+    calls = []
+
+    class RecoveringCrew(FakeCrew):
+        def kickoff(self):
+            calls.append(True)
+            if len(calls) == 1:
+                raise TimeoutError("synthetic provider timeout")
+            return "# QA provider report"
+
+    monkeypatch.setattr(EmptyVault, "get_token", lambda self, provider: "qa-token")
+    _install_fake_crewai(monkeypatch, RecoveringCrew("OPENAI_API_KEY", "qa-token"))
+    click(ui, "AI Studio")
+    for expected in ("Local rules", "QA provider report"):
+        click(ui, "Run diagnosis")
+        qtbot.waitUntil(lambda: completed(ui), timeout=30000)
+        assert expected in visible(ui, QTextEdit)[0].toPlainText()
+    assert len(calls) == 2

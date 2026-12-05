@@ -85,12 +85,8 @@ class TimeSeriesChart(QWidget):
         if snapshot is None or not hasattr(snapshot, "readings"):
             return
 
-        canonical: dict[str, list[float]] = {
-            metric: [] for metric in self._series
-        }
-        legacy: dict[str, list[float]] = {
-            metric: [] for metric in self._series
-        }
+        canonical: dict[str, list[float]] = {metric: [] for metric in self._series}
+        legacy: dict[str, list[float]] = {metric: [] for metric in self._series}
         for reading in snapshot.readings:
             metric = self._METRIC_ALIASES.get(reading.metric, reading.metric)
             if metric not in self._series:
@@ -100,9 +96,11 @@ class TimeSeriesChart(QWidget):
 
         for metric in self._series:
             values = canonical[metric] or legacy[metric]
-            if metric in self._THROUGHPUT_METRICS:
+            if not values:
+                self._series[metric]["values"].append(None)
+            elif metric in self._THROUGHPUT_METRICS:
                 self.add_point(metric, sum(values))
-            elif values:
+            else:
                 self.add_point(metric, values[-1])
 
         if PYSIDE6_AVAILABLE and hasattr(self, "update"):
@@ -143,8 +141,10 @@ class TimeSeriesChart(QWidget):
         """Return one readable MB/s scale shared by disk and network series."""
         peak = max(
             (
-                max(self._series[metric]["values"], default=0.0)
+                value
                 for metric in self._THROUGHPUT_METRICS
+                for value in self._series[metric]["values"]
+                if value is not None
             ),
             default=0.0,
         )
@@ -262,7 +262,11 @@ class TimeSeriesChart(QWidget):
             step_x = plot_w / float(self._maxlen - 1)
             start_x_offset = plot_w - (float(n_pts - 1) * step_x)
 
+            start_segment = True
             for i, val in enumerate(values):
+                if val is None:
+                    start_segment = True
+                    continue
                 x = padding_left + start_x_offset + (float(i) * step_x)
                 max_scale = (
                     throughput_scale
@@ -272,8 +276,9 @@ class TimeSeriesChart(QWidget):
                 norm = max(0.0, min(max_scale, val)) / max_scale
                 y = padding_top + plot_h - (plot_h * norm)
 
-                if i == 0:
+                if start_segment:
                     path.moveTo(x, y)
+                    start_segment = False
                 else:
                     path.lineTo(x, y)
 
