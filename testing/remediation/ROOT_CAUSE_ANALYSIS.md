@@ -1,0 +1,20 @@
+# Root cause analysis
+
+The collector publishes snapshots to a bounded, lock-protected cache. A Qt bridge distributes them to views. AI Studio captures evidence for a background worker and exports its rendered report. The missing-data defects occurred at several independent boundaries. A single global change to numeric defaults would have erased real zero measurements.
+
+- **Q01 · Quit during diagnosis could abort the process.** The GUI event loop returned while its child QThread still owned a running task. Reproduction and regression: `test_quit_during_diagnosis`.
+- **U3 · Unknown memory bytes displayed as 0.0 B.** Evidence construction supplied zero before byte formatting. Reproduction and regression: `test_missing_memory_bytes, test_troubleshooter`.
+- **U4 · Missing I/O displayed as measured capacity and active transfers.** Card defaults implied availability; absent samples retained text. Summing an empty history series drew zero. Reproduction and regression: `test_missing_io, test_history_gaps_do_not_become_zero`.
+- **U1 · No per-core data displayed as 0 Cores.** The initial count was zero and an empty sample returned before clearing old cells. Reproduction and regression: `test_unknown_core_count, test_missing_sensor_snapshot_degrades_without_exception`.
+- **Q02 · Stale samples looked current and were broadcast on repeated timers.** The header showed cache occupancy only. Each tick replayed the latest object. Reproduction and regression: `test_stale_header, test_duplicate_tick_preserves_health_without_replaying_sample`.
+- **Q03 · Empty diagnostic snapshot received a healthy rating.** Missing percentages defaulted to zero in the evidence and local analyzer. Reproduction and regression: `test_no_utilization_is_inconclusive`.
+- **Q04 · Thermal table accepted fan RPM as degrees and retained stale current temperatures.** Metric prefixes admitted all thermal readings; rows reflected only positive updates. Reproduction and regression: `test_thermal_dropout_preserves_history_and_excludes_rpm`.
+- **Q05 · Missing gauges displayed zero or a previous measurement.** Gauges started at zero and only received updates when their metric was present. Reproduction and regression: `test_missing_gauges`.
+- **Q06 · Top-memory banner could identify a smaller process and retain it after dropout.** The loop selected the last memory entry and only updated labels for nonempty results. Reproduction and regression: `test_process_banner_uses_largest_and_clears`.
+- **Q07 · A gap in sensor data counted toward continuous high-load debounce.** Skipping an absent value preserved the pending start time. Reproduction and regression: `test_missing_reading_interrupts_debounce, test_evaluator_hysteresis_boundary`.
+- **Q08 · Empty provider responses could appear as completed reports.** The provider return value was converted to text without checking for content. Reproduction and regression: `test_empty_model_response_uses_local_report, test_provider_recovers_on_next_request`.
+- **Q09 · PDF export reported success for an invalid destination.** The exporter wrote to a path without checking whether Qt opened or finalized the output. Reproduction and regression: `test_pdf_invalid_destination, test_troubleshooter`.
+- **U2 · Window could not shrink to 1000 × 700.** MainWindow used a fixed 1280 × 900 size. Reproduction and regression: `test_smaller_window, test_main_window_lifecycle_headless`.
+- **Q10 · Opening the dashboard imported the full optional AI SDK.** A module-level import loaded provider machinery before users requested any analysis. Reproduction and regression: `test_startup_defers_optional_ai_sdk, test_installed_client_accepts_dummy_key`.
+- **Q11 · Hidden process pages still enumerated processes on the GUI thread.** The refresh timer started at construction and synchronously enumerated every process. Reproduction and regression: `test_hidden_process_page_does_not_scan, test_developer`.
+- **U5 · A single search match was labeled 1 Processes.** The count always used the plural noun. Reproduction and regression: `test_filtered_count, test_developer`.

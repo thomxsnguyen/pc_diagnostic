@@ -1,0 +1,317 @@
+{
+  "verification_environment": "macOS, Qt offscreen, synthetic GUI fixtures",
+  "issues": [
+    {
+      "id": "Q01",
+      "features": "F01 F07 F11",
+      "priority": "P0",
+      "severity": "critical",
+      "finding": "Quit during diagnosis could abort the process",
+      "root_cause": "The GUI event loop returned while its child QThread still owned a running task.",
+      "fix": "Join diagnostic and credential-check workers during final GUI teardown.",
+      "files": "gui/app.py, gui/views/diagnostics_view.py, gui/views/__init__.py",
+      "regression": "test_quit_during_diagnosis",
+      "limitations": "Verified in an isolated run_gui subprocess with a finite worker. A slow SDK call can delay exit.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "U3",
+      "features": "F04 F07 F08 F10",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Unknown memory bytes displayed as 0.0 B",
+      "root_cause": "Evidence construction supplied zero before byte formatting.",
+      "fix": "Preserve measured zero and render missing bytes as Unavailable in the shared evidence packet.",
+      "files": "gui/views/diagnostics_view.py",
+      "regression": "test_missing_memory_bytes, test_troubleshooter",
+      "limitations": "Local report and PDF content path exercised; live model wording varies.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "U4",
+      "features": "F02",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Missing I/O displayed as measured capacity and active transfers",
+      "root_cause": "Card defaults implied availability; absent samples retained text. Summing an empty history series drew zero.",
+      "fix": "Evaluate each field per sample, hide an unknown capacity bar, and break chart paths across gaps.",
+      "files": "gui/components/io_card.py, gui/components/timeseries_chart.py",
+      "regression": "test_missing_io, test_history_gaps_do_not_become_zero",
+      "limitations": "Verified on synthetic missing data and existing measured-rate tests.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "U1",
+      "features": "F03",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "No per-core data displayed as 0 Cores",
+      "root_cause": "The initial count was zero and an empty sample returned before clearing old cells.",
+      "fix": "Show an unavailable state and remove cells for cores absent from the new sample.",
+      "files": "gui/components/per_core_grid.py",
+      "regression": "test_unknown_core_count, test_missing_sensor_snapshot_degrades_without_exception",
+      "limitations": "Actual core count remains unknown when no readings are supplied.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q02",
+      "features": "F02 F13",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Stale samples looked current and were broadcast on repeated timers",
+      "root_cause": "The header showed cache occupancy only. Each tick replayed the latest object.",
+      "fix": "Display sample age when stale and emit the sample only once while continuing health and alert ticks.",
+      "files": "gui/app.py, gui/bridge.py",
+      "regression": "test_stale_header, test_duplicate_tick_preserves_health_without_replaying_sample",
+      "limitations": "Freshness uses the existing two-second cache threshold.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q03",
+      "features": "F04 F07 F08",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Empty diagnostic snapshot received a healthy rating",
+      "root_cause": "Missing percentages defaulted to zero in the evidence and local analyzer.",
+      "fix": "Mark absent readings unavailable, withhold the health score and return an insufficient-data finding when a healthy assessment cannot be made.",
+      "files": "gui/views/diagnostics_view.py, diagnostics/crew.py",
+      "regression": "test_no_utilization_is_inconclusive",
+      "limitations": "A warning based on an available measurement can still be reported.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q04",
+      "features": "F05",
+      "priority": "P1",
+      "severity": "high",
+      "finding": "Thermal table accepted fan RPM as degrees and retained stale current temperatures",
+      "root_cause": "Metric prefixes admitted all thermal readings; rows reflected only positive updates.",
+      "fix": "Require Celsius units, clear unavailable current readings, retain session minima and maxima.",
+      "files": "gui/components/thermal_matrix.py",
+      "regression": "test_thermal_dropout_preserves_history_and_excludes_rpm",
+      "limitations": "Verified with a 76 \u00b0C sample followed by fan RPM. Physical sensor calibration remains untested.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q05",
+      "features": "F03 F04 F05",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Missing gauges displayed zero or a previous measurement",
+      "root_cause": "Gauges started at zero and only received updates when their metric was present.",
+      "fix": "Provide an explicit empty gauge value and update the three gauges from each complete snapshot.",
+      "files": "gui/components/gauge_widget.py, gui/views/overview_view.py",
+      "regression": "test_missing_gauges",
+      "limitations": "Verified that measured zero survives the same path.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q06",
+      "features": "F06",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Top-memory banner could identify a smaller process and retain it after dropout",
+      "root_cause": "The loop selected the last memory entry and only updated labels for nonempty results.",
+      "fix": "Select the largest value and clear missing CPU or memory leaders.",
+      "files": "gui/views/processes_view.py",
+      "regression": "test_process_banner_uses_largest_and_clears",
+      "limitations": "Synthetic process ordering and missing data exercised.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q07",
+      "features": "F09",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "A gap in sensor data counted toward continuous high-load debounce",
+      "root_cause": "Skipping an absent value preserved the pending start time.",
+      "fix": "Reset pending continuity on missing or nonfinite readings; preserve firing incidents until valid recovery.",
+      "files": "alerts/evaluator.py",
+      "regression": "test_missing_reading_interrupts_debounce, test_evaluator_hysteresis_boundary",
+      "limitations": "Existing dispatcher tests cover notifications; OS banner appearance was not observed.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q08",
+      "features": "F07 F08",
+      "priority": "P1",
+      "severity": "medium",
+      "finding": "Empty provider responses could appear as completed reports",
+      "root_cause": "The provider return value was converted to text without checking for content.",
+      "fix": "Reject null and blank responses, use local rules, bound model requests, and clear old export controls during reruns.",
+      "files": "diagnostics/crew.py, gui/views/diagnostics_view.py",
+      "regression": "test_empty_model_response_uses_local_report, test_provider_recovers_on_next_request",
+      "limitations": "Verified with mocked responses and failures. Arbitrary model advice has no categorical safety guarantee.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q09",
+      "features": "F10",
+      "priority": "P1",
+      "severity": "high",
+      "finding": "PDF export reported success for an invalid destination",
+      "root_cause": "The exporter wrote to a path without checking whether Qt opened or finalized the output.",
+      "fix": "Open a QSaveFile, finalize the writer, commit atomically and show errors in the status label.",
+      "files": "gui/views/diagnostics_view.py",
+      "regression": "test_pdf_invalid_destination, test_troubleshooter",
+      "limitations": "Verified a missing parent and a readable successful PDF. Disk-full and native save-sheet scenarios remain untested.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "U2",
+      "features": "F14 F02",
+      "priority": "P2",
+      "severity": "medium",
+      "finding": "Window could not shrink to 1000 \u00d7 700",
+      "root_cause": "MainWindow used a fixed 1280 \u00d7 900 size.",
+      "fix": "Keep the default size, allow resizing and place the content stack in a scrolling viewport.",
+      "files": "gui/app.py",
+      "regression": "test_smaller_window, test_main_window_lifecycle_headless",
+      "limitations": "Verified Qt client size, rendering, and navigation. Native edge dragging was occluded.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q10",
+      "features": "F01 F13",
+      "priority": "P2",
+      "severity": "medium",
+      "finding": "Opening the dashboard imported the full optional AI SDK",
+      "root_cause": "A module-level import loaded provider machinery before users requested any analysis.",
+      "fix": "Discover the SDK cheaply and import it inside the credentialed provider path.",
+      "files": "diagnostics/crew.py",
+      "regression": "test_startup_defers_optional_ai_sdk, test_installed_client_accepts_dummy_key",
+      "limitations": "Cold-process measurements exclude installation, packaging and real device initialization.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "Q11",
+      "features": "F06 F13",
+      "priority": "P2",
+      "severity": "medium",
+      "finding": "Hidden process pages still enumerated processes on the GUI thread",
+      "root_cause": "The refresh timer started at construction and synchronously enumerated every process.",
+      "fix": "Start polling on show, stop on hide and use one in-flight thread-pool scan. Apply results on the UI thread.",
+      "files": "gui/views/processes_view.py",
+      "regression": "test_hidden_process_page_does_not_scan, test_developer",
+      "limitations": "The synthetic two-row UI and hidden view were verified. Large-process-list latency needs field measurement.",
+      "status": "Fixed and verified"
+    },
+    {
+      "id": "U5",
+      "features": "F06 F14",
+      "priority": "P3",
+      "severity": "low",
+      "finding": "A single search match was labeled 1 Processes",
+      "root_cause": "The count always used the plural noun.",
+      "fix": "Use singular wording for one match.",
+      "files": "gui/components/process_table.py",
+      "regression": "test_filtered_count, test_developer",
+      "limitations": "English singular/plural wording verified.",
+      "status": "Fixed and verified"
+    }
+  ],
+  "benchmarks": {
+    "before": {
+      "cpu_pass": false,
+      "cpu_percent": 19.99,
+      "duration_s": 5.004,
+      "fps": 61.75,
+      "fps_pass": true,
+      "memory_pass": false,
+      "painted_frames": 309,
+      "requested_updates": 309,
+      "rss_mb": 329.16,
+      "window": 2.244417167006759,
+      "diagnosis": 0.05295949999708682
+    },
+    "after": {
+      "cpu_pass": false,
+      "cpu_percent": 16.17,
+      "duration_s": 5.012,
+      "fps": 62.25,
+      "fps_pass": true,
+      "memory_pass": false,
+      "painted_frames": 312,
+      "requested_updates": 312,
+      "rss_mb": 115.91,
+      "window": 0.36694070798694156,
+      "diagnosis": 0.07931604201439768
+    }
+  },
+  "personas": [
+    {
+      "persona": "Casual",
+      "tasks": 2,
+      "before_completed": 2,
+      "after_completed": 2,
+      "primary_interactions_each": 1
+    },
+    {
+      "persona": "Gamer",
+      "tasks": 3,
+      "before_completed": 2,
+      "after_completed": 2,
+      "primary_interactions_each": 1
+    },
+    {
+      "persona": "Developer",
+      "tasks": 2,
+      "before_completed": 2,
+      "after_completed": 2,
+      "primary_interactions_each": 9
+    },
+    {
+      "persona": "Troubleshooting",
+      "tasks": 3,
+      "before_completed": 3,
+      "after_completed": 3,
+      "primary_interactions_each": 5
+    },
+    {
+      "persona": "Unpredictable",
+      "tasks": 3,
+      "before_completed": 2,
+      "after_completed": 3,
+      "primary_interactions_each": 17
+    }
+  ],
+  "original_open_by_severity": {
+    "before": {
+      "critical": 0,
+      "high": 0,
+      "medium": 4,
+      "low": 1
+    },
+    "after": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  },
+  "deferred": [
+    {
+      "id": "P01",
+      "features": "F13",
+      "status": "Deferred",
+      "finding": "Benchmark CPU and RSS remain over repository targets"
+    }
+  ],
+  "regression": {
+    "original_persona": {
+      "passed": 7,
+      "expected_failures": 3
+    },
+    "before_full_with_runxfail": {
+      "passed": 161,
+      "failed": 3
+    },
+    "final_full": {
+      "passed": 181,
+      "failed": 0,
+      "seconds": 18.37
+    }
+  },
+  "external_readiness": "Supervised macOS usability pilot; clean-machine and Windows verification pending",
+  "native_input": "Occluded target; QtTest fallback"
+}
