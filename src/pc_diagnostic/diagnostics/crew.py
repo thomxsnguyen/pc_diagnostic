@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from datetime import datetime
@@ -10,6 +11,11 @@ from pc_diagnostic.credentials import (
     CredentialService,
     CredentialStorageUnavailableError,
 )
+from pc_diagnostic.diagnostics.storage import (
+    DISK_CRITICAL_PERCENT,
+    DISK_WARNING_PERCENT,
+)
+from pc_diagnostic.models import high_temperature, valid_temperature
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +47,15 @@ class LocalDiagnosticAnalyzer:
 
         issues = []
         recommendations = []
+
+        disk = evidence.get("disk_util", -1.0)
+        critical_disk = disk >= DISK_CRITICAL_PERCENT
+        if disk >= DISK_WARNING_PERCENT:
+            issues.append(f"**Low disk space**: The system disk is {disk:.1f}% full.")
+            recommendations.append(
+                "Open system storage settings and review large files or unused apps. "
+                "Back up important files before freeing space, then rerun diagnosis."
+            )
 
         # 1. Evaluate CPU utilization
         if cpu_util > 85.0:
@@ -75,8 +90,10 @@ class LocalDiagnosticAnalyzer:
                 )
 
         # 3. Evaluate Thermals
-        max_t = max(cpu_temp, gpu_temp)
-        if max_t > 80.0:
+        max_t = max(
+            (t for t in (cpu_temp, gpu_temp) if valid_temperature(t)), default=-1
+        )
+        if high_temperature(max_t):
             issues.append(
                 "**High Operating Temperature**: "
                 f"Thermal sensors report up to {max_t:.1f}°C."
@@ -105,7 +122,7 @@ class LocalDiagnosticAnalyzer:
         condition_count = len(issues) - sum(
             bool(confirmed.get(incident["rule_id"])) for incident in active_incidents
         )
-        if condition_count >= 2:
+        if critical_disk or condition_count >= 2:
             status = "CRITICAL"
         elif condition_count == 1:
             status = "WARNING"
@@ -126,6 +143,8 @@ class LocalDiagnosticAnalyzer:
                 "The available readings are within the diagnostic thresholds. "
                 "Review trends if symptoms persist."
             )
+        elif critical_disk:
+            executive_summary = f"The system disk is nearly full ({disk:.1f}% used)."
         elif status == "WARNING":
             executive_summary = (
                 "One condition requires attention. Review the finding and "
@@ -161,16 +180,16 @@ class LocalDiagnosticAnalyzer:
             "## System Snapshot",
             "| Metric | Current Reading |",
             "|:--|--:|",
+            f"| System disk used | {_percent(disk)} |",
             f"| Processor | {evidence.get('cpu_model', 'Unknown')} |",
             f"| CPU utilization | {_percent(cpu_util)} |",
             f"| Memory utilization | {_percent(ram_util)} |",
             f"| Memory used | {evidence.get('ram_used_str', 'N/A')} |",
         ]
 
-        if cpu_temp != -1.0:
-            report_lines.append(f"| CPU temperature | {cpu_temp:.1f} °C |")
-        if gpu_temp != -1.0:
-            report_lines.append(f"| GPU temperature | {gpu_temp:.1f} °C |")
+        for sensor, value in (("CPU", cpu_temp), ("GPU", gpu_temp)):
+            reading = f"{value:.1f} °C" if valid_temperature(value) else "Unavailable"
+            report_lines.append(f"| {sensor} temperature | {reading} |")
         if evidence.get("fan_speed", -1.0) != -1.0:
             report_lines.append(f"| Fan speed | {evidence.get('fan_speed'):.0f} RPM |")
 
@@ -181,6 +200,7 @@ class LocalDiagnosticAnalyzer:
             ]
         )
 
+        issues.extend(evidence.get("investigation", []))
         if issues:
             for index, issue in enumerate(issues, start=1):
                 report_lines.append(f"{index}. {issue}")
@@ -253,6 +273,19 @@ def run_diagnosis(
     attempt CrewAI. Fall back to local analysis when no credential is available
     or the AI execution cannot complete.
     """
+    from pc_diagnostic.diagnostics.investigation import investigation
+
+    evidence_packet = evidence_packet.copy()
+    for key in ("cpu_temp", "gpu_temp"):
+        if not valid_temperature(evidence_packet.get(key)):
+            evidence_packet[key] = -1.0
+    history = evidence_packet.pop("recent_snapshots", [])
+    result_state = investigation.invoke(
+        {"evidence": evidence_packet, "history": history, "findings": []}
+    )
+    evidence_packet["investigation"] = result_state["findings"]
+    if evidence_packet.get("disk_util", -1.0) >= DISK_CRITICAL_PERCENT:
+        return LocalDiagnosticAnalyzer().analyze(evidence_packet)
     selected_provider = provider or _provider_from_environment()
     if not CREWAI_AVAILABLE or selected_provider is None:
         return LocalDiagnosticAnalyzer().analyze(evidence_packet)
@@ -269,9 +302,11 @@ def run_diagnosis(
         cpu_percent = _percent(evidence_packet.get("cpu_util", -1.0))
         ram_percent = _percent(evidence_packet.get("ram_util", -1.0))
         evidence_str = (
+            f"Investigation findings: {evidence_packet.get('investigation', [])}\n"
             f"CPU Model: {evidence_packet.get('cpu_model', 'Unknown')}\n"
             f"CPU Total Utilization: {cpu_percent}\n"
             f"RAM Total Utilization: {ram_percent}\n"
+            f"System disk used: {_percent(evidence_packet.get('disk_util', -1.0))}\n"
             f"RAM Used: {evidence_packet.get('ram_used_str', 'N/A')}\n"
             f"CPU Temp: {evidence_packet.get('cpu_temp', -1.0)} C\n"
             f"GPU Temp: {evidence_packet.get('gpu_temp', -1.0)} C\n"
@@ -300,29 +335,18 @@ def run_diagnosis(
             verbose=False,
         )
 
+        local_report = LocalDiagnosticAnalyzer().analyze(evidence_packet)
+        heading = "## Recommended Actions"
+        findings, actions_text = local_report.rsplit(heading, 1)
+        actions = actions_text.strip().splitlines()
         task = Task(
             description=(
-                "Review this system telemetry evidence packet:\n\n"
-                f"{evidence_str}\n\n"
-                "Identify any performance anomalies, bottlenecks, "
-                "runaway processes, or overheating risks. "
-                "Produce a concise professional report using exactly these "
-                "markdown sections: '# PC Diagnostic Report', an overall "
-                "status and assessment time blockquote, '## Executive "
-                "Summary', '## System Snapshot' with a Metric/Current "
-                "Reading table, '## Findings & Risk Assessment', and "
-                "'## Recommended Actions'. Number findings and actions, "
-                "prioritize the highest-impact item first, and do not invent "
-                "telemetry that is absent from the evidence. "
-                "Label interpretations as hypotheses. "
-                "Recommend reversible checks. Avoid destructive commands, "
-                "disabling protection, "
-                "firmware changes, and opening powered equipment."
+                f"Review the sampled evidence:\n{evidence_str}\n"
+                f"Prioritize these verified actions:\n{actions_text}\n"
+                "Select the first action the user should take. Return only JSON "
+                'with the one-based action number, for example {"first_action": 1}.'
             ),
-            expected_output=(
-                "A concise, decision-ready markdown diagnostic report that "
-                "follows the required section order and contains no preamble."
-            ),
+            expected_output="A JSON object containing the integer first_action.",
             agent=analyst,
         )
 
@@ -334,12 +358,23 @@ def run_diagnosis(
         )
 
         result = crew.kickoff()
-        # crew.kickoff() can return a CrewOutput object; convert to string
-        report = str(result).strip() if result is not None else ""
-        if report:
-            return report
-        logger.warning("Provider returned an empty diagnostic report")
-        return LocalDiagnosticAnalyzer().analyze(evidence_packet)
+        try:
+            selection = json.loads(str(result))
+        except (TypeError, ValueError):
+            return local_report
+        first = selection.get("first_action") if isinstance(selection, dict) else None
+        if type(first) is not int or not 1 <= first <= len(actions):
+            return local_report
+        actions.insert(0, actions.pop(first - 1))
+        ranked = [
+            f"{i}. {line.partition('. ')[2]}" for i, line in enumerate(actions, 1)
+        ]
+        findings = findings.replace(
+            "**Analysis method**: Local rules",
+            "**Analysis method**: Local rules with AI action prioritization",
+            1,
+        )
+        return findings + heading + "\n" + "\n".join(ranked)
     except Exception:
         logger.warning("CrewAI execution failed; falling back to local analysis")
 

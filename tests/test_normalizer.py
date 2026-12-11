@@ -83,3 +83,14 @@ def test_normalizer_empty_source() -> None:
     valid, dropped = Normalizer.validate(readings)
     assert len(valid) == 0
     assert dropped == 1
+
+
+def test_temperature_plausibility_preserves_bounds_and_other_units():
+    rows = [
+        MetricReading("system.temperature.cpu", value, MetricUnit.CELSIUS, "sensor")
+        for value in (-273, -1, 0, 42, 150, 151)
+    ]
+    rows.append(MetricReading("system.fan.speed", 2400, MetricUnit.RPM, "sensor"))
+    valid, dropped = Normalizer.validate(rows)
+    assert [row.value for row in valid] == [0, 42, 150, 2400]
+    assert dropped == 3

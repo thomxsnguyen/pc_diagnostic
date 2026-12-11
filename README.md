@@ -15,7 +15,7 @@ The macOS installer is currently a local review build. Public download, clean-ma
 - **Real-Time Telemetry Dashboard:** Multi-panel Rich terminal UI displaying overall and per-core CPU load, memory utilization, disk I/O, network bandwidth, and ranked process tables.
 - **Hardware-Level Sensor Integration:** Native macOS Apple Silicon / Intel SMC thermals & fan speeds (via C helper), and Windows hardware sensors (via LibreHardwareMonitor WMI).
 - **Threshold Alerting Engine:** Multi-state (`NORMAL` → `PENDING` → `FIRING`) alert evaluator with configurable debounce duration, hysteresis margins, OS notifications, and incident logging.
-- **On-Demand AI Diagnostics:** Trigger full-system diagnostics at the press of a key (`d`), utilizing a multi-agent CrewAI analyzer (with automatic local rule-based fallback when offline or without API keys).
+- **On-Demand AI Diagnostics:** Trigger full-system diagnostics at the press of a key (`d`), using local rules and recent telemetry. An optional CrewAI agent prioritizes the verified actions. The report remains available offline.
 - **Robust Pipeline Architecture:** Strict layered flow (`Providers → Collector → Normalizer → RollingCache → Consumers`) ensuring high fault tolerance and pluggability.
 
 ---

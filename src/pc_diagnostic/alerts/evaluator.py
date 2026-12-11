@@ -30,9 +30,16 @@ class AlertEvaluator:
         for rule in self.rules:
             incident = self.incidents[rule.id]
             old_state = incident.state
+            observed_at = (
+                timestamp if rule.metric == "cache.staleness" else snapshot.timestamp
+            )
 
             # If the metric is not available and not cache.staleness, skip evaluation
-            if rule.metric not in metrics or not math.isfinite(metrics[rule.metric]):
+            if (
+                rule.metric not in metrics
+                or not math.isfinite(metrics[rule.metric])
+                or (rule.metric != "cache.staleness" and cache_age > 2.0)
+            ):
                 if incident.state == IncidentState.PENDING:
                     incident.state = IncidentState.NORMAL
                     incident.first_triggered_at = None
@@ -58,14 +65,14 @@ class AlertEvaluator:
                         )
                     else:
                         incident.state = IncidentState.PENDING
-                        incident.first_triggered_at = timestamp
+                        incident.first_triggered_at = observed_at
 
             elif incident.state == IncidentState.PENDING:
                 if is_triggered:
-                    triggered_duration = timestamp - (
+                    triggered_duration = observed_at - (
                         incident.first_triggered_at
                         if incident.first_triggered_at is not None
-                        else timestamp
+                        else observed_at
                     )
                     if triggered_duration >= rule.duration_s:
                         incident.state = IncidentState.FIRING

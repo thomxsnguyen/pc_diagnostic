@@ -12,6 +12,12 @@ from typing import TYPE_CHECKING, Any
 
 from pc_diagnostic.credentials import AIProvider
 from pc_diagnostic.diagnostics.crew import CredentialTokenResolver, run_diagnosis
+from pc_diagnostic.diagnostics.storage import (
+    DISK_CRITICAL_PERCENT,
+    DISK_WARNING_PERCENT,
+    system_disk_percent,
+)
+from pc_diagnostic.models import MetricUnit, high_temperature, valid_temperature
 
 if TYPE_CHECKING:
     from pc_diagnostic.alerts.models import Incident
@@ -78,6 +84,8 @@ def build_evidence_packet(
     """Build the immutable diagnostic input captured from one telemetry snapshot."""
     metrics: dict[str, list[MetricReading]] = {}
     for reading in snapshot.readings:
+        if reading.unit == MetricUnit.CELSIUS and not valid_temperature(reading.value):
+            continue
         metrics.setdefault(reading.metric, []).append(reading)
 
     def value(metric_names: tuple[str, ...], default: float) -> float:
@@ -162,6 +170,7 @@ def build_evidence_packet(
     used_bytes = value(("memory.used", "memory.used_bytes"), -1.0)
     return {
         "snapshot_timestamp": float(snapshot.timestamp),
+        "disk_util": system_disk_percent(snapshot),
         "cpu_model": cpu_model,
         "cpu_util": value(("cpu.utilization.total",), -1.0),
         "ram_util": value(("memory.utilization",), -1.0),
@@ -169,7 +178,7 @@ def build_evidence_packet(
         "cpu_temp": cpu_temp,
         "gpu_temp": gpu_temp,
         "fan_speed": value(("system.fan.speed", "thermal.fan_speed"), -1.0),
-        "thermal_throttling_risk": max(cpu_temp, gpu_temp) >= 80.0,
+        "thermal_throttling_risk": high_temperature(cpu_temp, gpu_temp),
         "top_cpu_procs": top_cpu_procs,
         "top_mem_procs": top_mem_procs,
         "active_incidents": active_incidents,
@@ -315,7 +324,7 @@ class DiagnosticsView(QWidget):
         layout.addWidget(header)
 
         disclosure = QLabel(
-            "With a configured AI key, running a diagnosis sends CPU and RAM readings, "
+            "When using AI, diagnosis sends CPU, RAM and system disk usage, "
             "available temperatures and fan speed, alerts, and top process names, IDs "
             "and usage to the selected provider."
         )
@@ -448,13 +457,15 @@ class DiagnosticsView(QWidget):
     def start_diagnosis(self) -> None:
         if self._worker is not None:
             return
-        snapshot = self.bridge.get_latest_snapshot()
+        history = self.bridge.cache.recent()
+        snapshot = history[-1] if history else None
         if snapshot is None:
             self.status_label.setText("No telemetry snapshot is available yet")
             return
 
         incidents = self.bridge.evaluator.incidents.values()
         self._evidence = build_evidence_packet(snapshot, incidents)
+        self._evidence["recent_snapshots"] = history
         self._populate_evidence_tree(self._evidence)
         self._report_markdown = ""
         self.report_view.clear()
@@ -532,6 +543,11 @@ class DiagnosticsView(QWidget):
         if hottest > 60.0:
             score -= min(30.0, (hottest - 60.0) * 1.2)
         score -= min(30.0, len(evidence.get("active_incidents", [])) * 10.0)
+        disk = evidence.get("disk_util", -1.0)
+        if disk >= DISK_CRITICAL_PERCENT:
+            score = min(score, 50)
+        elif disk >= DISK_WARNING_PERCENT:
+            score = min(score, 75)
         return max(0, min(100, round(score)))
 
     @staticmethod
@@ -589,9 +605,12 @@ class DiagnosticsView(QWidget):
         self.evidence_subtitle.setText(
             f"Captured {timestamp} · {cpu_count} CPU / {memory_count} memory processes"
         )
+        disk = self._format_percent(evidence.get("disk_util"))
         groups = (
             (
-                "System & CPU",
+                f"System & CPU · Disk {disk} used"
+                if disk != "Unavailable"
+                else "System & CPU",
                 (
                     ("Processor", str(evidence.get("cpu_model", "Unknown"))),
                     ("CPU utilization", self._format_percent(evidence.get("cpu_util"))),
@@ -661,9 +680,16 @@ class DiagnosticsView(QWidget):
                 continue
             if value >= 0.0:
                 yield label, f"{value:.1f} {unit}"
+        assessment = high_temperature(
+            evidence.get("cpu_temp", -1), evidence.get("gpu_temp", -1)
+        )
         yield (
-            "Thermal throttling risk",
-            "Detected" if evidence.get("thermal_throttling_risk") else "Not detected",
+            "High temperature",
+            {
+                True: "Detected",
+                False: "Not detected in available readings",
+                None: "Unknown",
+            }[assessment],
         )
 
     def _append_process_group(

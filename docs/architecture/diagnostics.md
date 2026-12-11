@@ -10,25 +10,7 @@ Defined in `src/pc_diagnostic/diagnostics/crew.py`.
 
 ## Dual-Mode Design
 
-The system has two analysis backends with automatic fallback:
-
-```
-run_diagnosis(evidence_packet)
-    │
-    ├── CrewAI available + API key present?
-    │       YES → CrewAI Agent analysis (LLM-powered)
-    │       Exception? → fall through to local
-    │
-    └── NO → LocalDiagnosticAnalyzer (rule-based)
-```
-
-### Why dual-mode?
-
-- CrewAI requires an API key (`OPENAI_API_KEY`, `GEMINI_API_KEY`, or
-  `ANTHROPIC_API_KEY`) and network access. Not always available.
-- The local analyzer provides instant, deterministic results with no external
-  dependencies — always works, even offline.
-- Users get value from the diagnostics feature regardless of their setup.
+The app analyzes the snapshot and recent observations locally. It renders measurements, severity, findings and suggested actions from that evidence. Critical system disk usage takes the local path immediately. For other cases an optional configured AI provider can prioritize an action. Offline runs use the local ordering.
 
 ---
 
@@ -54,17 +36,7 @@ dashboard from the latest cache snapshot:
 
 ## CrewAI Backend
 
-When available, the system creates a single-agent CrewAI crew:
-
-- **Agent:** "Senior Systems Performance Analyst" — specialized in diagnosing
-  resource leaks, thermal throttling, and process misbehaviors
-- **Task:** Analyze the evidence packet and produce a structured markdown report
-  with anomalies, bottlenecks, and specific actionable recommendations
-- **Process:** Sequential (single agent, single task)
-- **Verbose:** Disabled to avoid polluting the TUI
-
-The evidence packet is formatted as a plain-text string and embedded in the task
-description. The agent's output is returned as-is (converted to string).
+A single CrewAI agent receives the sampled evidence and a numbered list of locally generated actions. It returns a JSON object with an integer `first_action`. The app validates the index, moves that action to the top, and renders the report locally. Invalid output or a provider failure preserves the local report. Measurements and actions shown to the user always come from the diagnostic engine.
 
 ---
 

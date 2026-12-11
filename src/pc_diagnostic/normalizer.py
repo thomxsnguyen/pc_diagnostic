@@ -2,7 +2,7 @@ import logging
 import math
 import re
 
-from pc_diagnostic.models import MetricReading
+from pc_diagnostic.models import MetricReading, MetricUnit, valid_temperature
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +35,10 @@ class Normalizer:
                 logger.warning(
                     f"Dropped reading '{r.metric}': Non-finite value '{r.value}'"
                 )
+                dropped_count += 1
+                continue
+
+            if r.unit == MetricUnit.CELSIUS and not valid_temperature(r.value):
                 dropped_count += 1
                 continue
 

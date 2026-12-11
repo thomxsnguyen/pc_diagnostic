@@ -39,6 +39,14 @@ class RollingCache:
         with self._lock:
             self._listeners.discard(listener)
 
+    def recent(self, seconds: float = 60.0) -> list[Snapshot]:
+        """Capture a consistent window ending at the latest sample."""
+        with self._lock:
+            if not self._deque:
+                return []
+            end = self._deque[-1].timestamp
+            return [s for s in self._deque if end - seconds <= s.timestamp <= end]
+
     def latest(self) -> Snapshot | None:
         """Return the most recent snapshot, or None if the cache is empty."""
         with self._lock:

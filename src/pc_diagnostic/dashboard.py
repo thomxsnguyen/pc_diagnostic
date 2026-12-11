@@ -15,6 +15,7 @@ from rich.text import Text
 
 from pc_diagnostic.alerts.dispatcher import AlertDispatcher
 from pc_diagnostic.cache import RollingCache
+from pc_diagnostic.diagnostics.storage import system_disk_percent
 from pc_diagnostic.models import MetricReading
 
 logger = logging.getLogger(__name__)
@@ -790,7 +791,8 @@ class TerminalDashboard:
         self.diagnosis_text = ""
 
         # Build evidence packet from cache snapshot
-        snapshot = self.cache.latest()
+        history = self.cache.recent()
+        snapshot = history[-1] if history else None
         if not snapshot:
             self.diagnosis_loading = False
             self.diagnosis_text = (
@@ -812,8 +814,16 @@ class TerminalDashboard:
         ram_used = self._get_metric_val(metrics, "memory.used", 0.0)
 
         # 3. Thermals
-        cpu_temp = self._get_metric_val(metrics, "thermal.cpu_temp", -1.0)
-        gpu_temp = self._get_metric_val(metrics, "thermal.gpu_temp", -1.0)
+        cpu_temp = self._get_metric_val(
+            metrics,
+            "system.temperature.cpu",
+            self._get_metric_val(metrics, "thermal.cpu_temp", -1.0),
+        )
+        gpu_temp = self._get_metric_val(
+            metrics,
+            "system.temperature.gpu",
+            self._get_metric_val(metrics, "thermal.gpu_temp", -1.0),
+        )
         fan_speed = self._get_metric_val(metrics, "thermal.fan_speed", -1.0)
 
         # 4. Top processes
@@ -871,6 +881,7 @@ class TerminalDashboard:
             "cpu_util": cpu_util,
             "ram_util": ram_util,
             "ram_used_str": format_bytes(ram_used),
+            "disk_util": system_disk_percent(snapshot),
             "cpu_temp": cpu_temp,
             "gpu_temp": gpu_temp,
             "fan_speed": fan_speed,
@@ -878,6 +889,8 @@ class TerminalDashboard:
             "top_mem_procs": top_mem_procs,
             "active_incidents": active_incidents,
         }
+
+        evidence["recent_snapshots"] = history
 
         # Spawn diagnosis in background thread
         t = threading.Thread(

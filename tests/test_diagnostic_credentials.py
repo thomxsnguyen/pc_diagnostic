@@ -51,7 +51,7 @@ class FakeCrew:
         )
         if self.failure is not None:
             raise self.failure
-        return "AI report"
+        return '{"first_action": 1}'
 
 
 def _install_fake_crewai(
@@ -103,7 +103,7 @@ def test_stored_token_precedes_environment_and_is_restored(
         credential_service=service,
     )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert service.requested == [AIProvider.OPENAI]
     assert os.environ["OPENAI_API_KEY"] == "environment-token"
 
@@ -122,7 +122,7 @@ def test_environment_is_used_when_secure_token_is_missing(
         credential_service=service,
     )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert os.environ["GEMINI_API_KEY"] == "environment-token"
 
 
@@ -141,7 +141,7 @@ def test_unavailable_storage_uses_environment_without_sensitive_logging(
             credential_service=UnavailableCredentialService(),
         )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert "environment-token" not in caplog.text
 
 
@@ -178,7 +178,7 @@ def test_temporary_environment_is_removed_after_success(
         credential_service=StubCredentialService("stored-token"),
     )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert "OPENAI_API_KEY" not in os.environ
 
 
@@ -220,7 +220,7 @@ def test_token_is_not_added_to_evidence_or_prompt(
         credential_service=StubCredentialService("stored-token"),
     )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert "stored-token" not in repr(evidence)
     assert "stored-token" not in repr(captured_tasks)
 
@@ -240,7 +240,7 @@ def test_omitted_provider_preserves_environment_detection(
         credential_service=service,
     )
 
-    assert report == "AI report"
+    assert "AI action prioritization" in report
     assert service.requested == [AIProvider.ANTHROPIC]
 
 
@@ -281,11 +281,8 @@ def test_sensor_child_during_diagnosis(
     _install_fake_crewai(
         monkeypatch, SensorCheckingCrew("OPENAI_API_KEY", "vault-token")
     )
-    assert (
-        crew_module.run_diagnosis(
-            {}, AIProvider.OPENAI, StubCredentialService("vault-token")
-        )
-        == "AI report"
+    assert "AI action prioritization" in crew_module.run_diagnosis(
+        {}, AIProvider.OPENAI, StubCredentialService("vault-token")
     )
 
 
@@ -295,3 +292,17 @@ def test_installed_client_accepts_dummy_key(provider: AIProvider) -> None:
         model=crew_module.PROVIDER_MODELS[provider], api_key="offline-test-key"
     )
     assert client.api_key == "offline-test-key"
+
+
+def test_ai_can_prioritize_actions_without_changing_observations(monkeypatch):
+    evidence = {**_healthy_evidence(), "ram_util": 95, "cpu_util": 95}
+    crew = FakeCrew("OPENAI_API_KEY", "qa")
+    monkeypatch.setattr(crew, "kickoff", lambda: '{"first_action": 2}')
+    _install_fake_crewai(monkeypatch, crew)
+    report = crew_module.run_diagnosis(
+        evidence, AIProvider.OPENAI, StubCredentialService("qa")
+    )
+    assert "AI action prioritization" in report
+    assert "1. Memory pressure is high." in report
+    assert "2. High CPU load detected." in report
+    assert "| GPU temperature | 38.0 °C |" in report
