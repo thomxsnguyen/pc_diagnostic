@@ -11,6 +11,9 @@ from pc_diagnostic.models import MetricReading, MetricUnit, Snapshot
 
 
 class EmptyVault:
+    def has_token(self, provider):
+        return False
+
     def get_token(self, provider):
         return None
 

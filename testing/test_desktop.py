@@ -206,6 +206,8 @@ def test_smaller_window(ui):
     [
         RuntimeError("QA provider rejected request"),
         ConnectionResetError("QA connection interrupted"),
+        TimeoutError("QA request timed out"),
+        RuntimeError("429 Too Many Requests"),
     ],
 )
 def test_provider_recovery(ui, qtbot, monkeypatch, failure):
@@ -280,12 +282,12 @@ def test_provider_recovers_on_next_request(ui, qtbot, monkeypatch):
             calls.append(True)
             if len(calls) == 1:
                 raise TimeoutError("synthetic provider timeout")
-            return "# QA provider report"
+            return '{"first_action": 1}'
 
     monkeypatch.setattr(EmptyVault, "get_token", lambda self, provider: "qa-token")
     _install_fake_crewai(monkeypatch, RecoveringCrew("OPENAI_API_KEY", "qa-token"))
     click(ui, "AI Studio")
-    for expected in ("Local rules", "QA provider report"):
+    for expected in ("Local rules", "AI action prioritization"):
         click(ui, "Run diagnosis")
         qtbot.waitUntil(lambda: completed(ui), timeout=30000)
         assert expected in visible(ui, QTextEdit)[0].toPlainText()
